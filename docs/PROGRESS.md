@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.6 Complete)
+**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.7 Complete)
 
 ---
 
@@ -31,9 +31,10 @@
   - **M3.4:** Implemented `POST /api/v1/uploads/item-image` (magic-byte JPG/PNG/WEBP verification, 5 MB limit, path traversal protection, private `ewaste-images` Supabase Storage bucket, short-lived signed URLs) and citizen-owned `/api/v1/items` CRUD (`GET`, `POST`, `GET /:id`, `DELETE /:id`) with tests (`uploads.test.ts`, `items.test.ts`), plus frontend typed helpers and reusable `ImageUploadField`.
   - **M3.5:** Implemented centralized `requestLifecycle.ts` state machine and Citizen Requests API (`POST /api/v1/requests`, `GET /api/v1/requests/my`, `GET /api/v1/requests/:id`, `POST /api/v1/requests/:id/cancel`) enforcing item ownership, verified-only partners, category & mode compatibility, atomic `StatusHistory` + `Notification` transactions, and cancellation rules (`requestLifecycle.test.ts`, `requests.test.ts`).
   - **M3.6:** Built interactive Leaflet `LocationPickerMap` and 5-step Citizen `RaiseRequestPage` wizard (`/dashboard/raise-request`) with live category & battery pathway guidance, secure Supabase image upload (`ImageUploadField`), verified-only partner & supported mode selection, form state preservation, double-submit prevention, review screen, and request confirmation state (`wizardUtils.test.ts`, `apiRequests.test.ts`).
+  - **M3.7:** Built data-driven `CitizenDashboardPage` (`/dashboard`), paginated/filterable `MyRequestsPage` (`/dashboard/requests`), and `RequestDetailsPage` (`/dashboard/requests/:id`) featuring item/partner/schedule/disposal summaries, chronological `StatusHistory` timeline, and confirmed cancellation flow (`requestUtils.ts`, `requestUtils.test.ts`).
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 3 (M3.7–M3.9):** Citizen Overview/My Requests/Timeline UI, Notifications API & UI, Profile & Settings UI.
+- [ ] **Phase 3 (M3.8–M3.9):** Notifications API & UI, Citizen Profile & Settings UI.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
@@ -72,3 +73,6 @@
 - **2026-12-17 (Phase 3 – M3.6):**
   - `frontend`: `npm.cmd test` (`5/5` passing across `partnerMapUtils.test.ts`, `wizardUtils.test.ts`, `apiRequests.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
   - Live PostgreSQL wizard feed check: `GET /api/v1/categories` + `GET /api/v1/partners?categoryId=<batteryId>&verifiedOnly=true` returned only eligible verified battery-accepting partners.
+- **2026-12-17 (Phase 3 – M3.7):**
+  - `frontend`: `npm.cmd test` (`10/10` passing including `requestUtils.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+  - Limitation noted: `GET /api/v1/requests/my` filters by `status`, `page`, and `limit` server-side; text search filters the currently fetched page client-side via `filterRequestsBySearch`. Live browser session testing of authenticated dashboard pages awaits a confirmed Supabase user login (email confirmation remains enabled).

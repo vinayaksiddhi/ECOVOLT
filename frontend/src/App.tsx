@@ -12,8 +12,10 @@ import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
 import { CitizenDashboardPage } from './pages/citizen/CitizenDashboardPage';
 import { MyRequestsPage } from './pages/citizen/MyRequestsPage';
 import { NotificationsPage } from './pages/citizen/NotificationsPage';
+import { ProfilePage } from './pages/citizen/ProfilePage';
 import { RaiseRequestPage } from './pages/citizen/RaiseRequestPage';
 import { RequestDetailsPage } from './pages/citizen/RequestDetailsPage';
+import { SettingsPage } from './pages/citizen/SettingsPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -67,6 +69,8 @@ export function App() {
                     element={<DisposalGuidePage portalMode="citizen" />}
                   />
                   <Route path="notifications" element={<NotificationsPage />} />
+                  <Route path="profile" element={<ProfilePage />} />
+                  <Route path="settings" element={<SettingsPage />} />
                   <Route
                     path="*"
                     element={

@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.8 Complete)
+**Active Phase:** Phase 3 Complete – Ready for Phase 4 (Recycler Portal)
 
 ---
 
@@ -24,7 +24,7 @@
   - Implemented backend Supabase JWT verification, `authenticate` / `verifyJwtOnly` / `requireRole` RBAC middleware, and `/api/v1/auth/*` endpoints (`/sync-profile`, `/me`, `/profile`).
   - Added automated backend auth & RBAC tests (`backend/tests/auth.test.ts` — `4/4` passing).
   - Implemented frontend `supabase.ts`, `AuthContext`, `ProtectedRoute`, `PublicOnlyRoute`, session-aware layouts, and `LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`.
-- [x] **Phase 3 – Public Website and Citizen Portal (In Progress):**
+- [x] **Phase 3 – Public Website and Citizen Portal (Completed):**
   - **M3.1:** Built `AboutPage` and `HowItWorksPage` covering platform scope boundary, BMSIT&M context, three portals, 6-step workflow, and separate battery disposal pathway notice.
   - **M3.2:** Implemented `GET /api/v1/categories` & `GET /api/v1/categories/:slug` with Zod validation, PostgreSQL queries, verified partner counts, and automated API tests (`backend/tests/categories.test.ts`), plus TanStack Query-backed `DisposalGuideView` with search, pathway filtering, separate `Batteries & Power Banks` pathway, full guide modal, and `/disposal-guide` + `/dashboard/disposal-guide` routes.
   - **M3.3:** Implemented `GET /api/v1/partners` & `GET /api/v1/partners/:id` (pagination, search, city, category, pickup/dropoff, verifiedOnly, includeDemo filters; excludes suspended/rejected; withholds private/contact fields for unverified partners) + `backend/tests/partners.test.ts`, and built responsive `PartnerDirectoryView` + Leaflet/OpenStreetMap `PartnerMap` with Split/List/Map view switching, distinct Verified/Pending/Demo badges, graceful missing-coordinate handling, and `/recyclers` + `/dashboard/recyclers` routes.
@@ -33,9 +33,9 @@
   - **M3.6:** Built interactive Leaflet `LocationPickerMap` and 5-step Citizen `RaiseRequestPage` wizard (`/dashboard/raise-request`) with live category & battery pathway guidance, secure Supabase image upload (`ImageUploadField`), verified-only partner & supported mode selection, form state preservation, double-submit prevention, review screen, and request confirmation state (`wizardUtils.test.ts`, `apiRequests.test.ts`).
   - **M3.7:** Built data-driven `CitizenDashboardPage` (`/dashboard`), paginated/filterable `MyRequestsPage` (`/dashboard/requests`), and `RequestDetailsPage` (`/dashboard/requests/:id`) featuring item/partner/schedule/disposal summaries, chronological `StatusHistory` timeline, and confirmed cancellation flow (`requestUtils.ts`, `requestUtils.test.ts`).
   - **M3.8:** Implemented Notifications REST API (`GET /api/v1/notifications`, `GET /unread-count`, `PATCH /:id/read`, `PATCH /read-all`) with ownership enforcement and idempotent read handling, centralized lifecycle notification templates with duplicate prevention (`notificationTemplates.ts`), `/dashboard/notifications` UI, live unread bell integration in `PortalShell`, and tests (`backend/tests/notifications.test.ts`, `frontend/tests/notifications.test.ts`).
+  - **M3.9:** Hardened `PATCH /api/v1/auth/profile` against privileged field tampering (`role`, `isActive`, `isDemo`, `verificationStatus` return `403 FORBIDDEN`), implemented `ProfilePage` (`/dashboard/profile`) and `SettingsPage` (`/dashboard/settings`) with Zod validation (`profileSchemas.ts`), `AuthContext` refresh, Supabase password update/reset & confirmed sign-out (`ConfirmDialog`), updated `CitizenLayout`/`App` routes, added `frontend/tests/profileSettings.test.ts`, and completed Phase 3 API/DB verification.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 3 (M3.9):** Citizen Profile & Settings UI (`/dashboard/profile`) and Phase 3 final verification.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
@@ -81,3 +81,8 @@
   - `backend`: `npm.cmd test` (`19/19` passing including `notifications.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
   - Live PostgreSQL verification: tested `createDeduplicatedNotification` (blocked duplicate), `listUserNotifications`, `getUnreadNotificationCount`, idempotent `markNotificationRead`, and `markAllNotificationsRead` with full cleanup.
   - `frontend`: `npm.cmd test` (`13/13` passing including `notifications.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 3 – M3.9 & Final Phase 3 Verification):**
+  - `backend`: `npm.cmd test` (`19/19` passing including privileged-field tampering tests in `auth.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - `frontend`: `npm.cmd test` (`16/16` passing including `profileSettings.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+  - Live Phase 3 API/DB verification (`node dist/server.js`): `GET /health` (`200`, `database: connected`, `supabaseConfigured: true`), `GET /api/v1/categories` (`200`, `10` categories including separate `batteries-power-banks`), `GET /api/v1/partners` (`200`, `2` verified partners), unauthenticated `401` guards verified on `GET /api/v1/auth/me`, `PATCH /api/v1/auth/profile`, `GET /api/v1/items`, `GET /api/v1/requests/my`, `GET /api/v1/notifications`, `POST /api/v1/uploads/item-image`, plus live PostgreSQL `updateUserProfile` persistence roundtrip verified with full temp-user cleanup.
+  - Known boundary: authenticated browser E2E through `/dashboard/*` requires signing in with an email-confirmed Supabase account (kept enabled by design).

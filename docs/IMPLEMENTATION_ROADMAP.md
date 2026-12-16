@@ -22,7 +22,7 @@
 - **Deliverables:** Full 11-model Prisma schema, applied migration `20261216191550_init`, seeded PostgreSQL tables (`10` categories, `3` demo partners), backend JWT/RBAC middleware & auth endpoints (`/sync-profile`, `/me`, `/profile`), automated auth/RBAC tests, frontend `AuthContext`, `ProtectedRoute`, and auth pages. *(Verified 2026-12-17)*
 - **Testing:** Auth registration restricted to `CITIZEN`, role spoofing rejected, unauthenticated/wrong-role requests return `401`/`403` (`4/4` automated tests passed; live `/health` DB connected; live Supabase Auth signup confirmed email-verification gate active).
 
-## Phase 3 – User (Citizen) Portal (In Progress)
+## Phase 3 – User (Citizen) Portal (Completed 2026-12-17)
 - **Objectives:** Build Public pages (Landing, About, How It Works, Disposal Guide, Find Recyclers with Leaflet/OSM) and Citizen Portal (Overview, Register E-Waste with image upload to Supabase Storage + battery pathway warning, Raise Disposal Request, My Requests, Request Details with `StatusHistory` timeline, Cancel Request, Notifications, Profile/Settings).
 - **Dependencies:** Phase 2 complete.
 - **Logical Milestones:**
@@ -34,7 +34,7 @@
   - **M3.6:** Citizen E-Waste Item Registration & Raise Disposal Request UI (with Leaflet Location Picker) *(Completed 2026-12-17)*
   - **M3.7:** Citizen Dashboard Overview, My Requests & Request Details (`StatusHistory` Timeline) UI *(Completed 2026-12-17)*
   - **M3.8:** Notifications Backend API + Citizen Notifications UI *(Completed 2026-12-17)*
-  - **M3.9:** Citizen Profile & Settings UI + Full Phase 3 E2E Verification
+  - **M3.9:** Citizen Profile & Settings UI + Full Phase 3 Verification *(Completed 2026-12-17)*
 - **Deliverables:** End-to-end Citizen workflow persisted in PostgreSQL.
 - **Testing:** Image MIME/size validation, item persistence across reload, verified-only partner selection, request creation & cancellation, RBAC ownership isolation.
 

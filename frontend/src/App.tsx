@@ -9,6 +9,7 @@ import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
 import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
+import { RaiseRequestPage } from './pages/citizen/RaiseRequestPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -62,6 +63,7 @@ export function App() {
                       />
                     }
                   />
+                  <Route path="raise-request" element={<RaiseRequestPage />} />
                   <Route path="recyclers" element={<RecyclersPage portalMode="citizen" />} />
                   <Route
                     path="disposal-guide"

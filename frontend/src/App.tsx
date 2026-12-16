@@ -16,6 +16,8 @@ import { ProfilePage } from './pages/citizen/ProfilePage';
 import { RaiseRequestPage } from './pages/citizen/RaiseRequestPage';
 import { RequestDetailsPage } from './pages/citizen/RequestDetailsPage';
 import { SettingsPage } from './pages/citizen/SettingsPage';
+import { RecyclerDashboardPage } from './pages/recycler/RecyclerDashboardPage';
+import { RecyclerPartnerProfilePage } from './pages/recycler/RecyclerPartnerProfilePage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -86,16 +88,9 @@ export function App() {
 
               <Route element={<ProtectedRoute allowedRoles={['RECYCLER']} />}>
                 <Route path="/recycler" element={<RecyclerLayout />}>
-                  <Route
-                    index
-                    element={
-                      <PortalOverviewPage
-                        title="Recycler Overview"
-                        subtitle="Review incoming disposal requests, manage pickup schedules, and confirm handovers."
-                        phaseTarget="Phase 4"
-                      />
-                    }
-                  />
+                  <Route index element={<RecyclerDashboardPage />} />
+                  <Route path="notifications" element={<NotificationsPage />} />
+                  <Route path="profile" element={<RecyclerPartnerProfilePage />} />
                   <Route
                     path="*"
                     element={

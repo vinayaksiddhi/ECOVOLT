@@ -49,3 +49,51 @@ export interface PartnerListFilters {
   verifiedOnly?: boolean;
   includeDemo?: boolean;
 }
+
+export type PartnerVerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED';
+
+export interface RecyclerPartnerProfile {
+  id: string;
+  userId: string;
+  organizationName: string;
+  registrationNumber: string | null;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  serviceAreas: string[];
+  supportsPickup: boolean;
+  supportsDropoff: boolean;
+  operatingHours: string | null;
+  verificationStatus: PartnerVerificationStatus;
+  verificationRemarks: string | null;
+  verifiedAt: string | null;
+  isDemo: boolean;
+  isActive: boolean;
+  isVerified: boolean;
+  categories: PublicPartnerCategory[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateRecyclerProfilePayload {
+  organizationName: string;
+  registrationNumber?: string | null;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  serviceAreas?: string[];
+  supportsPickup: boolean;
+  supportsDropoff: boolean;
+  operatingHours?: string | null;
+  categoryIds?: string[];
+}

@@ -28,7 +28,11 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
   const navigate = useNavigate();
 
   const notificationsPath =
-    user?.role === 'CITIZEN' ? '/dashboard/notifications' : null;
+    user?.role === 'CITIZEN'
+      ? '/dashboard/notifications'
+      : user?.role === 'RECYCLER'
+        ? '/recycler/notifications'
+        : null;
 
   const unreadQuery = useQuery({
     queryKey: ['notifications-unread-count'],
@@ -75,7 +79,8 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label={`${portalTitle} navigation`}>
         {navItems.map((item) => {
-          const isNotificationLink = item.to === '/dashboard/notifications';
+          const isNotificationLink =
+            item.to === '/dashboard/notifications' || item.to === '/recycler/notifications';
           return (
             <NavLink
               key={item.to}

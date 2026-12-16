@@ -14,12 +14,25 @@ import type {
   PaginatedPartnersResponse,
   PartnerListFilters,
   PublicPartner,
+  RecyclerPartnerProfile,
+  UpdateRecyclerProfilePayload,
 } from '../types/partner';
 import type {
+  CollectionMode,
   CreateRequestPayload,
+  DisposalRecordDto,
   DisposalRequest,
+  PaginatedRecyclerRequestsResponse,
+  PaginatedRecyclerSchedulesResponse,
   PaginatedRequestsResponse,
+  PickupScheduleDto,
+  RecyclerDisposalRequest,
   RequestStatus,
+  SchedulePickupPayload,
+  ScheduleStatus,
+  StatusHistoryEntry,
+  UpdateDisposalRecordPayload,
+  UpdateRecyclerStatusPayload,
 } from '../types/request';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
@@ -337,4 +350,145 @@ export async function markAllNotificationsAsRead(
     method: 'PATCH',
     accessToken,
   });
+}
+
+export async function fetchRecyclerProfile(
+  accessToken: string,
+): Promise<{ partner: RecyclerPartnerProfile }> {
+  return apiRequest<{ partner: RecyclerPartnerProfile }>('/recycler/profile', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function updateRecyclerProfile(
+  accessToken: string,
+  payload: UpdateRecyclerProfilePayload,
+): Promise<{ partner: RecyclerPartnerProfile }> {
+  return apiRequest<{ partner: RecyclerPartnerProfile }>('/recycler/profile', {
+    method: 'PATCH',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchRecyclerRequests(
+  accessToken: string,
+  params: {
+    page?: number;
+    limit?: number;
+    status?: RequestStatus;
+    collectionMode?: CollectionMode;
+    search?: string;
+  } = {},
+): Promise<PaginatedRecyclerRequestsResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.status) qs.set('status', params.status);
+  if (params.collectionMode) qs.set('collectionMode', params.collectionMode);
+  if (params.search?.trim()) qs.set('search', params.search.trim());
+  const query = qs.toString();
+  return apiRequest<PaginatedRecyclerRequestsResponse>(
+    `/recycler/requests${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      accessToken,
+    },
+  );
+}
+
+export async function fetchRecyclerRequestById(
+  accessToken: string,
+  id: string,
+): Promise<{ request: RecyclerDisposalRequest }> {
+  return apiRequest<{ request: RecyclerDisposalRequest }>(
+    `/recycler/requests/${encodeURIComponent(id)}`,
+    {
+      method: 'GET',
+      accessToken,
+    },
+  );
+}
+
+export async function updateRecyclerRequestStatus(
+  accessToken: string,
+  id: string,
+  payload: UpdateRecyclerStatusPayload,
+): Promise<{
+  request: RecyclerDisposalRequest;
+  statusHistory: StatusHistoryEntry[];
+  disposalRecord: DisposalRecordDto | null;
+}> {
+  return apiRequest<{
+    request: RecyclerDisposalRequest;
+    statusHistory: StatusHistoryEntry[];
+    disposalRecord: DisposalRecordDto | null;
+  }>(`/recycler/requests/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateRecyclerDisposalRecord(
+  accessToken: string,
+  id: string,
+  payload: UpdateDisposalRecordPayload,
+): Promise<{
+  request: RecyclerDisposalRequest;
+  disposalRecord: DisposalRecordDto | null;
+}> {
+  return apiRequest<{
+    request: RecyclerDisposalRequest;
+    disposalRecord: DisposalRecordDto | null;
+  }>(`/recycler/requests/${encodeURIComponent(id)}/disposal-record`, {
+    method: 'PATCH',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function scheduleRecyclerPickup(
+  accessToken: string,
+  id: string,
+  payload: SchedulePickupPayload,
+): Promise<{
+  schedule: PickupScheduleDto | null;
+  request: RecyclerDisposalRequest;
+}> {
+  return apiRequest<{
+    schedule: PickupScheduleDto | null;
+    request: RecyclerDisposalRequest;
+  }>(`/recycler/requests/${encodeURIComponent(id)}/schedule`, {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchRecyclerSchedules(
+  accessToken: string,
+  params: {
+    page?: number;
+    limit?: number;
+    status?: ScheduleStatus;
+    from?: string;
+    to?: string;
+  } = {},
+): Promise<PaginatedRecyclerSchedulesResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.status) qs.set('status', params.status);
+  if (params.from) qs.set('from', params.from);
+  if (params.to) qs.set('to', params.to);
+  const query = qs.toString();
+  return apiRequest<PaginatedRecyclerSchedulesResponse>(
+    `/recycler/schedules${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      accessToken,
+    },
+  );
 }

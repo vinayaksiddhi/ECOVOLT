@@ -1,4 +1,5 @@
 import {
+  Bell,
   Building2,
   CalendarClock,
   CheckSquare,
@@ -16,6 +17,7 @@ const recyclerNavItems: PortalNavItem[] = [
   { to: '/recycler/schedule', label: 'Pickup Schedule', icon: <CalendarClock className="h-4 w-4" /> },
   { to: '/recycler/collection', label: 'Collection Management', icon: <PackageCheck className="h-4 w-4" /> },
   { to: '/recycler/processing', label: 'Processing Updates', icon: <RefreshCw className="h-4 w-4" /> },
+  { to: '/recycler/notifications', label: 'Notifications', icon: <Bell className="h-4 w-4" /> },
   { to: '/recycler/profile', label: 'Partner Profile', icon: <Building2 className="h-4 w-4" /> },
 ];
 

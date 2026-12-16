@@ -140,3 +140,101 @@ export interface PaginatedRequestsResponse {
     totalPages: number;
   };
 }
+
+export interface RecyclerCitizenSummary {
+  fullName: string;
+  city: string | null;
+  phone: string | null;
+}
+
+export interface RecyclerDisposalRequest extends DisposalRequest {
+  citizen: RecyclerCitizenSummary;
+}
+
+export interface RecyclerRequestsSummary {
+  total: number;
+  incoming: number;
+  accepted: number;
+  pickupScheduled: number;
+  inCollectionOrFacility: number;
+  completed: number;
+  rejected: number;
+  cancelled: number;
+}
+
+export interface PaginatedRecyclerRequestsResponse {
+  requests: RecyclerDisposalRequest[];
+  summary: RecyclerRequestsSummary;
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface DisposalDetailsPayload {
+  actualQuantity?: number;
+  weightKg?: number | null;
+  processingMethod?: string | null;
+  processingNotes?: string | null;
+  outcomeStatus?: DisposalOutcome;
+  referenceCode?: string | null;
+}
+
+export interface UpdateRecyclerStatusPayload {
+  status:
+    | 'UNDER_REVIEW'
+    | 'ACCEPTED'
+    | 'REJECTED'
+    | 'COLLECTED'
+    | 'RECEIVED'
+    | 'PROCESSING'
+    | 'COMPLETED';
+  remarks?: string | null;
+  rejectionReason?: string | null;
+  disposalDetails?: DisposalDetailsPayload;
+}
+
+export interface UpdateDisposalRecordPayload extends DisposalDetailsPayload {
+  actualQuantity: number;
+}
+
+export interface SchedulePickupPayload {
+  scheduledDate: string;
+  timeSlot: string;
+  collectorName: string;
+  collectorPhone: string;
+  vehicleInfo?: string | null;
+  notes?: string | null;
+}
+
+export interface RecyclerScheduleEntry extends PickupScheduleDto {
+  request: {
+    id: string;
+    requestNumber: string;
+    status: RequestStatus;
+    collectionMode: CollectionMode;
+    pickupAddress: string | null;
+    preferredDate: string;
+    item: {
+      itemName: string;
+      quantity: number;
+      category: {
+        name: string;
+        isBatteryCategory: boolean;
+      };
+    };
+    citizen: RecyclerCitizenSummary;
+  };
+}
+
+export interface PaginatedRecyclerSchedulesResponse {
+  schedules: RecyclerScheduleEntry[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}

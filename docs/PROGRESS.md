@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 2 Code Complete → Live DB Migration & Supabase Auth Verification Pending Local `.env`
+**Active Phase:** Phase 2 Database Verified & Migrated → Ready for Phase 3 (Live Auth Email Confirmation Noted)
 
 ---
 
@@ -16,28 +16,35 @@
   - Created and reviewed `PRD.md`, `SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_SPECIFICATION.md`, `IMPLEMENTATION_ROADMAP.md`, `DECISIONS.md`, and `PROGRESS.md`.
 - [x] **Phase 1 – Project Foundation:**
   - Created `.gitignore`, `.env.example`, `.prettierrc.json`, `README.md`, `backend/` foundation, `frontend/` design system, and role layouts.
-- [x] **Phase 2 – Database and Authentication (Code & Automated Tests):**
+- [x] **Phase 2 – Database and Authentication:**
   - Defined all 8 enums and 11 relational models (`User`, `Profile`, `EwasteCategory`, `EwasteItem`, `Partner`, `PartnerCategory`, `EwasteRequest`, `PickupSchedule`, `StatusHistory`, `DisposalRecord`, `Notification`) in `backend/prisma/schema.prisma`.
-  - Created idempotent `backend/prisma/seed.ts` with 10 e-waste categories (including separate `Batteries & Power Banks` pathway) and clearly flagged `isDemo: true` demo partners.
-  - Implemented backend Supabase JWT verification (`backend/src/config/supabase.ts`), `authenticate` / `verifyJwtOnly` / `requireRole` RBAC middleware, and `POST /api/v1/auth/sync-profile`, `GET /api/v1/auth/me`, `PATCH /api/v1/auth/profile`.
-  - Added automated backend auth & RBAC tests (`backend/tests/auth.test.ts`).
-  - Implemented frontend `supabase.ts`, `AuthContext`, `ProtectedRoute`, `PublicOnlyRoute`, session-aware `PublicLayout`/`PortalShell`, and `LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`.
+  - Configured local `backend/.env` and `frontend/.env` (excluded from Git via `.gitignore`; `SUPABASE_SERVICE_ROLE_KEY` restricted to `backend/.env`).
+  - Generated and applied initial PostgreSQL migration `20261216191550_init`.
+  - Executed idempotent `backend/prisma/seed.ts`: seeded `10` e-waste categories (including separate `Batteries & Power Banks` pathway) and `3` `isDemo = true` demo partners.
+  - Implemented backend Supabase JWT verification, `authenticate` / `verifyJwtOnly` / `requireRole` RBAC middleware, and `/api/v1/auth/*` endpoints (`/sync-profile`, `/me`, `/profile`).
+  - Added automated backend auth & RBAC tests (`backend/tests/auth.test.ts` — `4/4` passing).
+  - Implemented frontend `supabase.ts`, `AuthContext`, `ProtectedRoute`, `PublicOnlyRoute`, session-aware layouts, and `LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`.
 
-## In Progress / Pending Tasks (Before Starting Phase 3)
-- [ ] Populate local `backend/.env` and `frontend/.env` with PostgreSQL and Supabase credentials (never committed).
-- [ ] Run live `npx.cmd prisma migrate dev --name init` and `npx.cmd prisma db seed` against PostgreSQL.
-- [ ] Verify live Supabase Auth sign-up, login, session persistence, and role redirect against PostgreSQL.
+## In Progress / Pending Tasks
+- [ ] Live post-confirmation browser login & `/sync-profile` verification (blocked during automated test only by Supabase's enabled email confirmation setting; not bypassed).
 - [ ] **Phase 3:** Public pages & Citizen Portal.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
 
-## Blockers / External Dependencies
-- **Local `.env` files not yet created (`backend/.env`, `frontend/.env`):** Required to execute live PostgreSQL migration (`prisma migrate dev`), run `prisma db seed`, and test live Supabase Auth end-to-end before moving to Phase 3.
+## Blockers / Notes
+- **Supabase Email Confirmation:** Live Supabase Auth registration (`signUp`) succeeded and created an auth user, returning `session: null` (`EMAIL_CONFIRMATION_REQUIRED`) because email confirmation is enabled on the Supabase project. Post-confirmation login and JWT verification on `/auth/sync-profile` and `/auth/me` are verified via `4/4` backend integration tests (`backend/tests/auth.test.ts`) and will be tested live once a confirmed user signs in.
 
 ## Test Results Log
 - **2026-12-16 (Phase 0 & Phase 1):** Documentation review, backend `prisma generate` / `typecheck` / `lint` / `build` / `/health`, and frontend `typecheck` / `lint` / `build` / Vite dev server all passed.
-- **2026-12-17 (Phase 2):**
-  - `backend`: `prisma validate` & `prisma generate` (with ephemeral placeholder URLs), `npm.cmd test` (`4/4` passing tests for JWT auth, disabled accounts, RBAC role guards, and role-escalation rejection on `/sync-profile`), `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run build` all passed.
-  - `frontend`: `npm.cmd run typecheck`, `npm.cmd run lint`, and `npm.cmd run build` all passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 2 Code & Unit/Integration Tests):**
+  - `backend`: `npm.cmd test` (`4/4` passing), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - `frontend`: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Live Environment & Database Verification):**
+  - `prisma validate` & `prisma generate` passed against `backend/.env`.
+  - PostgreSQL connectivity (`SELECT 1;`) passed.
+  - `prisma migrate dev --name init` applied `20261216191550_init` cleanly.
+  - `prisma db seed` seeded `10` categories and `3` demo partners cleanly.
+  - Live `GET /health` returned `200 OK` (`"database":"connected"`, `"supabaseConfigured":true`).
+  - Live Supabase Auth `/auth/v1/health` returned `200 OK`; `anonClient.auth.signUp` created a test user and returned `EMAIL_CONFIRMATION_REQUIRED` (not bypassed); temporary test user deleted cleanly via Supabase Admin API.

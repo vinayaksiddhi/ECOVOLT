@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 4 – Recycler Portal (Milestone 4.3 Complete)
+**Active Phase:** Phase 4 Complete – Ready for Phase 5 (Admin Portal & Analytics)
 
 ---
 
@@ -34,13 +34,13 @@
   - **M3.7:** Built data-driven `CitizenDashboardPage` (`/dashboard`), paginated/filterable `MyRequestsPage` (`/dashboard/requests`), and `RequestDetailsPage` (`/dashboard/requests/:id`) featuring item/partner/schedule/disposal summaries, chronological `StatusHistory` timeline, and confirmed cancellation flow (`requestUtils.ts`, `requestUtils.test.ts`).
   - **M3.8:** Implemented Notifications REST API (`GET /api/v1/notifications`, `GET /unread-count`, `PATCH /:id/read`, `PATCH /read-all`) with ownership enforcement and idempotent read handling, centralized lifecycle notification templates with duplicate prevention (`notificationTemplates.ts`), `/dashboard/notifications` UI, live unread bell integration in `PortalShell`, and tests (`backend/tests/notifications.test.ts`, `frontend/tests/notifications.test.ts`).
   - **M3.9:** Hardened `PATCH /api/v1/auth/profile` against privileged field tampering (`role`, `isActive`, `isDemo`, `verificationStatus` return `403 FORBIDDEN`), implemented `ProfilePage` (`/dashboard/profile`) and `SettingsPage` (`/dashboard/settings`) with Zod validation (`profileSchemas.ts`), `AuthContext` refresh, Supabase password update/reset & confirmed sign-out (`ConfirmDialog`), updated `CitizenLayout`/`App` routes, added `frontend/tests/profileSettings.test.ts`, and completed Phase 3 API/DB verification.
-- [x] **Phase 4 – Recycler Portal (In Progress):**
+- [x] **Phase 4 – Recycler Portal (Completed):**
   - **M4.1:** Implemented `/api/v1/recycler/*` endpoints (`GET/PATCH /profile`, `GET /requests`, `GET /requests/:id`, `PATCH /requests/:id/status`, `PATCH /requests/:id/disposal-record`, `POST /requests/:id/schedule`, `GET /schedules`) enforcing `RECYCLER` RBAC, active/verified partner gating, strict partner ownership, citizen PII masking before acceptance, transactional `StatusHistory` / `PickupSchedule` / `DisposalRecord` / `Notification` updates, and unit/integration tests (`backend/tests/recycler.test.ts`).
   - **M4.2:** Added Recycler TypeScript types, API helpers (`frontend/src/lib/api.ts`), pure helper/schema module (`recyclerUtils.ts`), `PortalShell` & `RecyclerLayout` notifications integration, `RecyclerDashboardPage` (`/recycler`) backed by real PostgreSQL summary metrics, and `RecyclerPartnerProfilePage` (`/recycler/profile`) with category selection and Leaflet facility coordinate pin.
   - **M4.3:** Built reusable `RecyclerActionModals` (`RejectRequestModal`, `SchedulePickupModal`, `DisposalRecordModal`), shared `RecyclerRequestQueuePage` (`/recycler/incoming`, `/recycler/accepted`, `/recycler/collection`, `/recycler/processing`), `RecyclerSchedulePage` (`/recycler/schedule`), and `RecyclerRequestDetailsPage` (`/recycler/requests/:id`) with verified-partner action gating, battery pathway notices, PII-masked citizen card, and `StatusHistory` timeline.
+  - **M4.4:** Added frontend Recycler unit/API tests (`frontend/tests/recycler.test.ts`), executed live HTTP `401` guard checks across all 8 `/api/v1/recycler/*` routes and full PostgreSQL lifecycle verification (cross-partner block, pending-partner block, pickup scheduling, collection, handover `DisposalRecord`, `COMPLETED` outcome, `StatusHistory`, and citizen `Notification` creation with full cleanup).
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 4 (M4.4):** Frontend Recycler unit/API tests, live API/DB verification, and Phase 4 audit.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
@@ -96,3 +96,8 @@
   - `frontend`: `npm.cmd test` (`16/16` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
 - **2026-12-17 (Phase 4 – M4.3):**
   - `frontend`: `npm.cmd test` (`16/16` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 4 – M4.4 & Final Phase 4 Audit):**
+  - `backend`: `npm.cmd test` (`23/23` passing), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - `frontend`: `npm.cmd test` (`20/20` passing including `recycler.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+  - Live Phase 4 API/DB verification (`node dist/server.js`): `GET /health` (`200`, `database: connected`), `GET /api/v1` (`phase: "Phase 4 - Recycler Portal"`), all 8 `/api/v1/recycler/*` HTTP routes returned `401` when unauthenticated; live PostgreSQL service verification confirmed PII phone masking before acceptance, cross-partner `403`, unverified `PENDING` partner `403 PARTNER_NOT_VERIFIED`, pickup schedule persistence, handover & `DisposalRecord` (`outcomeStatus: RECYCLED`), `5` `StatusHistory` entries, and `5` citizen `Notification` records with full cleanup.
+  - Known boundary: authenticated browser E2E through `/recycler/*` requires an admin-provisioned `RECYCLER` account (Phase 5) or a confirmed `RECYCLER` Supabase session.

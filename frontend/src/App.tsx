@@ -9,7 +9,10 @@ import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
 import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
+import { CitizenDashboardPage } from './pages/citizen/CitizenDashboardPage';
+import { MyRequestsPage } from './pages/citizen/MyRequestsPage';
 import { RaiseRequestPage } from './pages/citizen/RaiseRequestPage';
+import { RequestDetailsPage } from './pages/citizen/RequestDetailsPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -53,17 +56,10 @@ export function App() {
 
               <Route element={<ProtectedRoute allowedRoles={['CITIZEN']} />}>
                 <Route path="/dashboard" element={<CitizenLayout />}>
-                  <Route
-                    index
-                    element={
-                      <PortalOverviewPage
-                        title="Citizen Dashboard"
-                        subtitle="Manage your e-waste items, disposal requests, and handover tracking."
-                        phaseTarget="Phase 3"
-                      />
-                    }
-                  />
+                  <Route index element={<CitizenDashboardPage />} />
                   <Route path="raise-request" element={<RaiseRequestPage />} />
+                  <Route path="requests" element={<MyRequestsPage />} />
+                  <Route path="requests/:id" element={<RequestDetailsPage />} />
                   <Route path="recyclers" element={<RecyclersPage portalMode="citizen" />} />
                   <Route
                     path="disposal-guide"

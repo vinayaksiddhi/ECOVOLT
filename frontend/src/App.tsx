@@ -17,7 +17,7 @@ import { AboutPage } from './pages/public/AboutPage';
 import { DisposalGuidePage } from './pages/public/DisposalGuidePage';
 import { HowItWorksPage } from './pages/public/HowItWorksPage';
 import { LandingPage } from './pages/public/LandingPage';
-import { PublicPlaceholderPage } from './pages/public/PublicPlaceholderPage';
+import { RecyclersPage } from './pages/public/RecyclersPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -40,16 +40,7 @@ export function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
                 <Route path="/disposal-guide" element={<DisposalGuidePage portalMode="public" />} />
-                <Route
-                  path="/recyclers"
-                  element={
-                    <PublicPlaceholderPage
-                      title="Authorised Recycler Directory"
-                      description="Searchable partner directory with OpenStreetMap locations, verification badges, and category filtering will be wired in Phase 3."
-                      phaseLabel="Phase 3 Module"
-                    />
-                  }
-                />
+                <Route path="/recyclers" element={<RecyclersPage portalMode="public" />} />
 
                 <Route element={<PublicOnlyRoute />}>
                   <Route path="/login" element={<LoginPage />} />
@@ -71,6 +62,7 @@ export function App() {
                       />
                     }
                   />
+                  <Route path="recyclers" element={<RecyclersPage portalMode="citizen" />} />
                   <Route
                     path="disposal-guide"
                     element={<DisposalGuidePage portalMode="citizen" />}

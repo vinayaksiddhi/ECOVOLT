@@ -1,5 +1,10 @@
 import type { AppUser, UserProfile } from '../types/auth';
 import type { EwasteCategory } from '../types/category';
+import type {
+  PaginatedPartnersResponse,
+  PartnerListFilters,
+  PublicPartner,
+} from '../types/partner';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
@@ -125,4 +130,29 @@ export async function fetchCategories(
 
 export async function fetchCategoryBySlug(slug: string): Promise<{ category: EwasteCategory }> {
   return apiRequest<{ category: EwasteCategory }>(`/categories/${encodeURIComponent(slug)}`);
+}
+
+export function buildPartnerQueryString(filters: PartnerListFilters = {}): string {
+  const params = new URLSearchParams();
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  if (filters.search?.trim()) params.set('search', filters.search.trim());
+  if (filters.city?.trim()) params.set('city', filters.city.trim());
+  if (filters.categoryId) params.set('categoryId', filters.categoryId);
+  if (filters.pickup) params.set('pickup', 'true');
+  if (filters.dropoff) params.set('dropoff', 'true');
+  params.set('verifiedOnly', String(filters.verifiedOnly ?? true));
+  params.set('includeDemo', String(filters.includeDemo ?? true));
+  return params.toString();
+}
+
+export async function fetchPartners(
+  filters: PartnerListFilters = {},
+): Promise<PaginatedPartnersResponse> {
+  const qs = buildPartnerQueryString(filters);
+  return apiRequest<PaginatedPartnersResponse>(`/partners?${qs}`);
+}
+
+export async function fetchPartnerById(id: string): Promise<{ partner: PublicPartner }> {
+  return apiRequest<{ partner: PublicPartner }>(`/partners/${encodeURIComponent(id)}`);
 }

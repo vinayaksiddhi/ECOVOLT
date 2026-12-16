@@ -11,6 +11,12 @@ import type {
   PartnerListFilters,
   PublicPartner,
 } from '../types/partner';
+import type {
+  CreateRequestPayload,
+  DisposalRequest,
+  PaginatedRequestsResponse,
+  RequestStatus,
+} from '../types/request';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
@@ -227,4 +233,55 @@ export async function deleteEwasteItem(accessToken: string, id: string): Promise
       data?.error?.message ?? `Delete failed with status ${response.status}`,
     );
   }
+}
+
+export async function createDisposalRequest(
+  accessToken: string,
+  payload: CreateRequestPayload,
+): Promise<{ request: DisposalRequest }> {
+  return apiRequest<{ request: DisposalRequest }>('/requests', {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchMyRequests(
+  accessToken: string,
+  params: { page?: number; limit?: number; status?: RequestStatus } = {},
+): Promise<PaginatedRequestsResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.status) qs.set('status', params.status);
+  const query = qs.toString();
+  return apiRequest<PaginatedRequestsResponse>(`/requests/my${query ? `?${query}` : ''}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function fetchRequestById(
+  accessToken: string,
+  id: string,
+): Promise<{ request: DisposalRequest }> {
+  return apiRequest<{ request: DisposalRequest }>(`/requests/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function cancelDisposalRequest(
+  accessToken: string,
+  id: string,
+  reason?: string,
+): Promise<{ request: DisposalRequest }> {
+  return apiRequest<{ request: DisposalRequest }>(
+    `/requests/${encodeURIComponent(id)}/cancel`,
+    {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ reason: reason?.trim() || undefined }),
+    },
+  );
 }

@@ -31,7 +31,7 @@
   - **M3.3:** Backend Recycler Directory API + Public/Citizen Leaflet/OpenStreetMap Directory & Search/Filter UI *(Completed 2026-12-17)*
   - **M3.4:** Backend Secure Image Upload (Supabase Storage) & E-Waste Item Registration API + Tests *(Completed 2026-12-17)*
   - **M3.5:** Backend Disposal Request Submission, Lifecycle State Machine Init & Cancellation API + Tests *(Completed 2026-12-17)*
-  - **M3.6:** Citizen E-Waste Item Registration & Raise Disposal Request UI (with Leaflet Location Picker)
+  - **M3.6:** Citizen E-Waste Item Registration & Raise Disposal Request UI (with Leaflet Location Picker) *(Completed 2026-12-17)*
   - **M3.7:** Citizen Dashboard Overview, My Requests & Request Details (`StatusHistory` Timeline) UI
   - **M3.8:** Notifications Backend API + Citizen Notifications UI
   - **M3.9:** Citizen Profile & Settings UI + Full Phase 3 E2E Verification

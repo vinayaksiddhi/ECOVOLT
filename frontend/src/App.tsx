@@ -9,6 +9,10 @@ import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
 import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { LandingPage } from './pages/public/LandingPage';
 import { PublicPlaceholderPage } from './pages/public/PublicPlaceholderPage';
 
@@ -72,27 +76,11 @@ export function App() {
                 />
 
                 <Route element={<PublicOnlyRoute />}>
-                  <Route
-                    path="/login"
-                    element={
-                      <PublicPlaceholderPage
-                        title="Sign In to E-Cycle"
-                        description="Authentication page loading..."
-                        phaseLabel="Phase 2"
-                      />
-                    }
-                  />
-                  <Route
-                    path="/register"
-                    element={
-                      <PublicPlaceholderPage
-                        title="Create Citizen Account"
-                        description="Registration page loading..."
-                        phaseLabel="Phase 2"
-                      />
-                    }
-                  />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 </Route>
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={['CITIZEN']} />}>

@@ -16,11 +16,11 @@
 - **Deliverables:** Running frontend dev server & backend Express health endpoint, Prisma configured, shared UI components (`Button`, `Input`, `Card`, `Badge`, `Table`, `Modal`, `Skeleton`, `EmptyState`, `Toast`). *(Completed 2026-12-16)*
 - **Testing:** TypeScript `tsc --noEmit` in both projects, `npm run build` in frontend & backend, `/health` route test. *(All passed 2026-12-16)*
 
-## Phase 2 – Database and Authentication
+## Phase 2 – Database and Authentication (Implemented; Live Migration Pending Local `.env`)
 - **Objectives:** Author `backend/prisma/schema.prisma`, run initial PostgreSQL migration & seed script (10 categories including separate Battery pathway, demo partners clearly marked `isDemo: true`, demo accounts), integrate Supabase Auth + JWT middleware + RBAC guards, build Login/Register/Forgot Password pages and role-based layouts.
 - **Dependencies:** Phase 1 + user-provided Supabase & PostgreSQL `.env` credentials.
-- **Deliverables:** Migrated PostgreSQL tables, seeded data, working auth flow, role-based redirects, backend `authenticate` & `requireRole` middleware.
-- **Testing:** Auth registration restricted to `CITIZEN`, role spoofing rejected, unauthenticated/wrong-role requests return `401`/`403`.
+- **Deliverables:** Full 11-model Prisma schema (`schema.prisma`), idempotent `seed.ts`, backend JWT/RBAC middleware & auth endpoints (`/sync-profile`, `/me`, `/profile`), automated auth/RBAC tests, frontend `AuthContext`, `ProtectedRoute`, and auth pages. *(Code complete 2026-12-17; live `prisma migrate dev` & `prisma db seed` awaiting local `.env`)*
+- **Testing:** Auth registration restricted to `CITIZEN`, role spoofing rejected, unauthenticated/wrong-role requests return `401`/`403` (verified via automated backend test suite; live Supabase/PostgreSQL E2E pending `.env`).
 
 ## Phase 3 – User (Citizen) Portal
 - **Objectives:** Build Public pages (Landing, About, How It Works, Disposal Guide, Find Recyclers with Leaflet/OSM) and Citizen Portal (Overview, Register E-Waste with image upload to Supabase Storage + battery pathway warning, Raise Disposal Request, My Requests, Request Details with `StatusHistory` timeline, Cancel Request, Notifications, Profile/Settings).

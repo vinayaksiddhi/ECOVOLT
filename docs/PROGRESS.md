@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 2 Database Verified & Migrated → Ready for Phase 3 (Live Auth Email Confirmation Noted)
+**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.1 Complete)
 
 ---
 
@@ -24,10 +24,11 @@
   - Implemented backend Supabase JWT verification, `authenticate` / `verifyJwtOnly` / `requireRole` RBAC middleware, and `/api/v1/auth/*` endpoints (`/sync-profile`, `/me`, `/profile`).
   - Added automated backend auth & RBAC tests (`backend/tests/auth.test.ts` — `4/4` passing).
   - Implemented frontend `supabase.ts`, `AuthContext`, `ProtectedRoute`, `PublicOnlyRoute`, session-aware layouts, and `LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`.
+- [x] **Phase 3 – Public Website and Citizen Portal (In Progress):**
+  - **M3.1:** Built `AboutPage` and `HowItWorksPage` covering platform scope boundary, BMSIT&M context, three portals, 6-step workflow, and separate battery disposal pathway notice.
 
 ## In Progress / Pending Tasks
-- [ ] Live post-confirmation browser login & `/sync-profile` verification (blocked during automated test only by Supabase's enabled email confirmation setting; not bypassed).
-- [ ] **Phase 3:** Public pages & Citizen Portal.
+- [ ] **Phase 3 (M3.2–M3.9):** Categories & Disposal Guide, Recycler Directory + Leaflet/OSM map, Image Upload + Item Registration, Request Submission/Cancellation, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.

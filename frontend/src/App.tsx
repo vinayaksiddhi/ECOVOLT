@@ -13,6 +13,8 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { AboutPage } from './pages/public/AboutPage';
+import { HowItWorksPage } from './pages/public/HowItWorksPage';
 import { LandingPage } from './pages/public/LandingPage';
 import { PublicPlaceholderPage } from './pages/public/PublicPlaceholderPage';
 
@@ -34,26 +36,8 @@ export function App() {
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<LandingPage />} />
-                <Route
-                  path="/about"
-                  element={
-                    <PublicPlaceholderPage
-                      title="About E-Cycle"
-                      description="E-Cycle is a BMSIT&M CSE societal mini-project built to coordinate safe electronic waste disposal between citizens and authorised recyclers."
-                      phaseLabel="Phase 3 Content"
-                    />
-                  }
-                />
-                <Route
-                  path="/how-it-works"
-                  element={
-                    <PublicPlaceholderPage
-                      title="How E-Cycle Works"
-                      description="Register your item, review item-specific and battery-specific safety prep, choose a verified partner for pickup or drop-off, and track verified handover updates."
-                      phaseLabel="Phase 3 Content"
-                    />
-                  }
-                />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
                 <Route
                   path="/disposal-guide"
                   element={

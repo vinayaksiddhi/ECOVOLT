@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 4 – Recycler Portal (Milestone 4.2 Complete)
+**Active Phase:** Phase 4 – Recycler Portal (Milestone 4.3 Complete)
 
 ---
 
@@ -37,9 +37,10 @@
 - [x] **Phase 4 – Recycler Portal (In Progress):**
   - **M4.1:** Implemented `/api/v1/recycler/*` endpoints (`GET/PATCH /profile`, `GET /requests`, `GET /requests/:id`, `PATCH /requests/:id/status`, `PATCH /requests/:id/disposal-record`, `POST /requests/:id/schedule`, `GET /schedules`) enforcing `RECYCLER` RBAC, active/verified partner gating, strict partner ownership, citizen PII masking before acceptance, transactional `StatusHistory` / `PickupSchedule` / `DisposalRecord` / `Notification` updates, and unit/integration tests (`backend/tests/recycler.test.ts`).
   - **M4.2:** Added Recycler TypeScript types, API helpers (`frontend/src/lib/api.ts`), pure helper/schema module (`recyclerUtils.ts`), `PortalShell` & `RecyclerLayout` notifications integration, `RecyclerDashboardPage` (`/recycler`) backed by real PostgreSQL summary metrics, and `RecyclerPartnerProfilePage` (`/recycler/profile`) with category selection and Leaflet facility coordinate pin.
+  - **M4.3:** Built reusable `RecyclerActionModals` (`RejectRequestModal`, `SchedulePickupModal`, `DisposalRecordModal`), shared `RecyclerRequestQueuePage` (`/recycler/incoming`, `/recycler/accepted`, `/recycler/collection`, `/recycler/processing`), `RecyclerSchedulePage` (`/recycler/schedule`), and `RecyclerRequestDetailsPage` (`/recycler/requests/:id`) with verified-partner action gating, battery pathway notices, PII-masked citizen card, and `StatusHistory` timeline.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 4 (M4.3–M4.4):** Recycler Requests, Schedules, Collection/Processing UI, frontend tests, and Phase 4 live verification.
+- [ ] **Phase 4 (M4.4):** Frontend Recycler unit/API tests, live API/DB verification, and Phase 4 audit.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
@@ -92,4 +93,6 @@
 - **2026-12-17 (Phase 4 – M4.1):**
   - `backend`: `npm.cmd test` (`23/23` passing including `recycler.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
 - **2026-12-17 (Phase 4 – M4.2):**
+  - `frontend`: `npm.cmd test` (`16/16` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 4 – M4.3):**
   - `frontend`: `npm.cmd test` (`16/16` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).

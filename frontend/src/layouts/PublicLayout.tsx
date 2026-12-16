@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, Recycle, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Recycle, X } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
 import { cn } from '../lib/cn';
+import { getPortalPathForRole } from '../types/auth';
 
 const publicLinks = [
   { to: '/', label: 'Home', end: true },
@@ -13,6 +15,16 @@ const publicLinks = [
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const portalPath = user ? getPortalPathForRole(user.role) : '/login';
+
+  const handleSignOut = async () => {
+    await signOut();
+    setMobileOpen(false);
+    navigate('/login');
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-canvas text-charcoal-900">
@@ -49,18 +61,39 @@ export function PublicLayout() {
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
-            <Link
-              to="/login"
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-charcoal-700 hover:bg-surface-muted"
-            >
-              Log in
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-sm font-medium text-white hover:bg-forest-800"
-            >
-              Get Started
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  to={portalPath}
+                  className="rounded-lg bg-forest-900 px-4 py-2 text-sm font-medium text-white hover:bg-forest-800"
+                >
+                  Open Portal
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-2 text-sm font-medium text-charcoal-700 hover:bg-surface-muted"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-lg px-3.5 py-2 text-sm font-medium text-charcoal-700 hover:bg-surface-muted"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-lg bg-forest-900 px-4 py-2 text-sm font-medium text-white hover:bg-forest-800"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -93,20 +126,41 @@ export function PublicLayout() {
                 </NavLink>
               ))}
               <div className="mt-2 flex gap-2 border-t border-surface-border pt-3">
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg border border-surface-border px-3 py-2 text-center text-sm font-medium"
-                >
-                  Log in
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg bg-forest-900 px-3 py-2 text-center text-sm font-medium text-white"
-                >
-                  Get Started
-                </Link>
+                {user ? (
+                  <>
+                    <Link
+                      to={portalPath}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 rounded-lg bg-forest-900 px-3 py-2 text-center text-sm font-medium text-white"
+                    >
+                      Open Portal
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut()}
+                      className="flex-1 rounded-lg border border-surface-border px-3 py-2 text-center text-sm font-medium"
+                    >
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 rounded-lg border border-surface-border px-3 py-2 text-center text-sm font-medium"
+                    >
+                      Log in
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 rounded-lg bg-forest-900 px-3 py-2 text-center text-sm font-medium text-white"
+                    >
+                      Get Started
+                    </Link>
+                  </>
+                )}
               </div>
             </nav>
           </div>
@@ -137,14 +191,8 @@ export function PublicLayout() {
               <Link to="/recyclers" className="hover:text-forest-900">
                 Find Recyclers
               </Link>
-              <Link to="/dashboard" className="hover:text-forest-900">
-                Citizen Portal
-              </Link>
-              <Link to="/recycler" className="hover:text-forest-900">
-                Recycler Portal
-              </Link>
-              <Link to="/admin" className="hover:text-forest-900">
-                Admin Portal
+              <Link to={portalPath} className="hover:text-forest-900">
+                {user ? 'My Portal' : 'Sign In'}
               </Link>
             </div>
           </div>

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, Recycle, X } from 'lucide-react';
-import { Badge, type BadgeTone } from '../components/ui';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Recycle, X } from 'lucide-react';
+import { Badge, Button, type BadgeTone } from '../components/ui';
+import { useAuth } from '../context/useAuth';
 import { cn } from '../lib/cn';
 
 export interface PortalNavItem {
@@ -20,6 +21,15 @@ interface PortalShellProps {
 
 export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: PortalShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login');
+  };
+
+  const displayName = user?.profile?.fullName ?? user?.email ?? 'Authenticated User';
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -42,6 +52,7 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
 
       <div className="border-b border-surface-border px-5 py-3">
         <p className="text-xs font-medium uppercase tracking-wider text-charcoal-500">{portalTitle}</p>
+        <p className="mt-1 truncate text-sm font-semibold text-charcoal-900">{displayName}</p>
         <Badge tone={roleTone} className="mt-1.5">
           {roleLabel}
         </Badge>
@@ -69,10 +80,19 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
         ))}
       </nav>
 
-      <div className="border-t border-surface-border p-4 text-xs text-charcoal-500">
-        <Link to="/" className="font-medium text-forest-900 hover:underline">
+      <div className="space-y-2 border-t border-surface-border p-4 text-xs text-charcoal-500">
+        <Link to="/" className="block font-medium text-forest-900 hover:underline">
           ← Back to Public Site
         </Link>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full justify-start"
+          onClick={() => void handleSignOut()}
+        >
+          <LogOut className="h-4 w-4" />
+          Sign Out
+        </Button>
       </div>
     </div>
   );
@@ -103,7 +123,10 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
             </button>
             <h1 className="text-base font-semibold text-charcoal-900">{portalTitle}</h1>
           </div>
-          <Badge tone={roleTone}>{roleLabel}</Badge>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-charcoal-500 sm:inline">{user?.email}</span>
+            <Badge tone={roleTone}>{roleLabel}</Badge>
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">

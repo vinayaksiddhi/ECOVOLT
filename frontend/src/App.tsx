@@ -16,8 +16,11 @@ import { ProfilePage } from './pages/citizen/ProfilePage';
 import { RaiseRequestPage } from './pages/citizen/RaiseRequestPage';
 import { RequestDetailsPage } from './pages/citizen/RequestDetailsPage';
 import { SettingsPage } from './pages/citizen/SettingsPage';
+import { RecyclerRequestQueuePage } from './components/recycler/RecyclerRequestQueuePage';
 import { RecyclerDashboardPage } from './pages/recycler/RecyclerDashboardPage';
 import { RecyclerPartnerProfilePage } from './pages/recycler/RecyclerPartnerProfilePage';
+import { RecyclerRequestDetailsPage } from './pages/recycler/RecyclerRequestDetailsPage';
+import { RecyclerSchedulePage } from './pages/recycler/RecyclerSchedulePage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -89,18 +92,27 @@ export function App() {
               <Route element={<ProtectedRoute allowedRoles={['RECYCLER']} />}>
                 <Route path="/recycler" element={<RecyclerLayout />}>
                   <Route index element={<RecyclerDashboardPage />} />
+                  <Route
+                    path="incoming"
+                    element={<RecyclerRequestQueuePage key="incoming" mode="incoming" />}
+                  />
+                  <Route
+                    path="accepted"
+                    element={<RecyclerRequestQueuePage key="accepted" mode="accepted" />}
+                  />
+                  <Route path="schedule" element={<RecyclerSchedulePage />} />
+                  <Route
+                    path="collection"
+                    element={<RecyclerRequestQueuePage key="collection" mode="collection" />}
+                  />
+                  <Route
+                    path="processing"
+                    element={<RecyclerRequestQueuePage key="processing" mode="processing" />}
+                  />
+                  <Route path="requests/:id" element={<RecyclerRequestDetailsPage />} />
                   <Route path="notifications" element={<NotificationsPage />} />
                   <Route path="profile" element={<RecyclerPartnerProfilePage />} />
-                  <Route
-                    path="*"
-                    element={
-                      <PortalOverviewPage
-                        title="Recycler Portal Section"
-                        subtitle="This Recycler Portal route is protected and ready for Phase 4 integration."
-                        phaseTarget="Phase 4"
-                      />
-                    }
-                  />
+                  <Route path="*" element={<Navigate to="/recycler" replace />} />
                 </Route>
               </Route>
 

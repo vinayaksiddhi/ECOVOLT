@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Recycle, X } from 'lucide-react';
+import { Bell, LogOut, Menu, Recycle, X } from 'lucide-react';
 import { Badge, Button, type BadgeTone } from '../components/ui';
+import { formatUnreadBadgeCount } from '../components/notifications/notificationUtils';
 import { useAuth } from '../context/useAuth';
+import { fetchUnreadNotificationCount } from '../lib/api';
 import { cn } from '../lib/cn';
 
 export interface PortalNavItem {
@@ -21,8 +24,20 @@ interface PortalShellProps {
 
 export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: PortalShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const { user, accessToken, signOut } = useAuth();
   const navigate = useNavigate();
+
+  const notificationsPath =
+    user?.role === 'CITIZEN' ? '/dashboard/notifications' : null;
+
+  const unreadQuery = useQuery({
+    queryKey: ['notifications-unread-count'],
+    queryFn: () => fetchUnreadNotificationCount(accessToken!),
+    enabled: Boolean(accessToken && notificationsPath),
+    staleTime: 15_000,
+  });
+
+  const unreadBadge = formatUnreadBadgeCount(unreadQuery.data?.unreadCount);
 
   const handleSignOut = async () => {
     await signOut();
@@ -59,25 +74,35 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label={`${portalTitle} navigation`}>
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            onClick={() => setSidebarOpen(false)}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-forest-900 text-white'
-                  : 'text-charcoal-700 hover:bg-surface-muted hover:text-charcoal-900',
-              )
-            }
-          >
-            <span className="shrink-0">{item.icon}</span>
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
+        {navItems.map((item) => {
+          const isNotificationLink = item.to === '/dashboard/notifications';
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-forest-900 text-white'
+                    : 'text-charcoal-700 hover:bg-surface-muted hover:text-charcoal-900',
+                )
+              }
+            >
+              <span className="flex items-center gap-3">
+                <span className="shrink-0">{item.icon}</span>
+                <span>{item.label}</span>
+              </span>
+              {isNotificationLink && unreadBadge && (
+                <span className="rounded-full bg-emeraldBrand-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                  {unreadBadge}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
       <div className="space-y-2 border-t border-surface-border p-4 text-xs text-charcoal-500">
@@ -124,6 +149,24 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
             <h1 className="text-base font-semibold text-charcoal-900">{portalTitle}</h1>
           </div>
           <div className="flex items-center gap-3">
+            {notificationsPath && (
+              <Link
+                to={notificationsPath}
+                aria-label={
+                  unreadBadge
+                    ? `Notifications (${unreadBadge} unread)`
+                    : 'Notifications'
+                }
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-surface-border bg-white text-charcoal-700 transition-colors hover:bg-surface-muted hover:text-forest-900"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadBadge && (
+                  <span className="absolute -right-1.5 -top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-emeraldBrand-600 px-1 text-[10px] font-bold leading-4 text-white">
+                    {unreadBadge}
+                  </span>
+                )}
+              </Link>
+            )}
             <span className="hidden text-xs text-charcoal-500 sm:inline">{user?.email}</span>
             <Badge tone={roleTone}>{roleLabel}</Badge>
           </div>

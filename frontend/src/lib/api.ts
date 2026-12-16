@@ -7,6 +7,10 @@ import type {
   UploadItemImageResponse,
 } from '../types/item';
 import type {
+  NotificationItem,
+  PaginatedNotificationsResponse,
+} from '../types/notification';
+import type {
   PaginatedPartnersResponse,
   PartnerListFilters,
   PublicPartner,
@@ -284,4 +288,53 @@ export async function cancelDisposalRequest(
       body: JSON.stringify({ reason: reason?.trim() || undefined }),
     },
   );
+}
+
+export async function fetchNotifications(
+  accessToken: string,
+  params: { page?: number; limit?: number; unreadOnly?: boolean } = {},
+): Promise<PaginatedNotificationsResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.unreadOnly) qs.set('unreadOnly', 'true');
+  const query = qs.toString();
+  return apiRequest<PaginatedNotificationsResponse>(
+    `/notifications${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      accessToken,
+    },
+  );
+}
+
+export async function fetchUnreadNotificationCount(
+  accessToken: string,
+): Promise<{ unreadCount: number }> {
+  return apiRequest<{ unreadCount: number }>('/notifications/unread-count', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function markNotificationAsRead(
+  accessToken: string,
+  id: string,
+): Promise<{ notification: NotificationItem }> {
+  return apiRequest<{ notification: NotificationItem }>(
+    `/notifications/${encodeURIComponent(id)}/read`,
+    {
+      method: 'PATCH',
+      accessToken,
+    },
+  );
+}
+
+export async function markAllNotificationsAsRead(
+  accessToken: string,
+): Promise<{ updatedCount: number }> {
+  return apiRequest<{ updatedCount: number }>('/notifications/read-all', {
+    method: 'PATCH',
+    accessToken,
+  });
 }

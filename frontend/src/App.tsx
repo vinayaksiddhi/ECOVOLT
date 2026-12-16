@@ -11,6 +11,7 @@ import { RecyclerLayout } from './layouts/RecyclerLayout';
 import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
 import { CitizenDashboardPage } from './pages/citizen/CitizenDashboardPage';
 import { MyRequestsPage } from './pages/citizen/MyRequestsPage';
+import { NotificationsPage } from './pages/citizen/NotificationsPage';
 import { RaiseRequestPage } from './pages/citizen/RaiseRequestPage';
 import { RequestDetailsPage } from './pages/citizen/RequestDetailsPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
@@ -65,6 +66,7 @@ export function App() {
                     path="disposal-guide"
                     element={<DisposalGuidePage portalMode="citizen" />}
                   />
+                  <Route path="notifications" element={<NotificationsPage />} />
                   <Route
                     path="*"
                     element={

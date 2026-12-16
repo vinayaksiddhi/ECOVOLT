@@ -267,5 +267,25 @@ test('auth router prevents role escalation on sync-profile and supports /me and 
     const patchBody = (await patchRes.json()) as { profile: { fullName: string; city: string } };
     assert.equal(patchBody.profile.fullName, 'Updated Name');
     assert.equal(patchBody.profile.city, 'Mysuru');
+
+    const escalatePatch = await fetch(`${baseUrl}/api/v1/auth/profile`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: 'Bearer tok',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ fullName: 'Updated Name', role: 'ADMIN' }),
+    });
+    assert.equal(escalatePatch.status, 403);
+
+    const disablePatch = await fetch(`${baseUrl}/api/v1/auth/profile`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: 'Bearer tok',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ isActive: false }),
+    });
+    assert.equal(disablePatch.status, 403);
   });
 });

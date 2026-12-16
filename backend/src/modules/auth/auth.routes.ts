@@ -66,6 +66,25 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
     '/profile',
     sensitiveRateLimiter,
     authGuard,
+    (req, _res, next) => {
+      if (req.body && typeof req.body === 'object') {
+        const forbiddenFields = ['role', 'isActive', 'isDemo', 'verificationStatus'];
+        const attempted = forbiddenFields.filter(
+          (key) => key in req.body && (req.body as Record<string, unknown>)[key] !== undefined,
+        );
+        if (attempted.length > 0) {
+          next(
+            new AppError(
+              403,
+              'FORBIDDEN',
+              `Cannot modify privileged account fields (${attempted.join(', ')}).`,
+            ),
+          );
+          return;
+        }
+      }
+      next();
+    },
     validateBody(updateProfileSchema),
     async (req, res, next) => {
       try {

@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.1 Complete)
+**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.2 Complete)
 
 ---
 
@@ -26,9 +26,10 @@
   - Implemented frontend `supabase.ts`, `AuthContext`, `ProtectedRoute`, `PublicOnlyRoute`, session-aware layouts, and `LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`.
 - [x] **Phase 3 – Public Website and Citizen Portal (In Progress):**
   - **M3.1:** Built `AboutPage` and `HowItWorksPage` covering platform scope boundary, BMSIT&M context, three portals, 6-step workflow, and separate battery disposal pathway notice.
+  - **M3.2:** Implemented `GET /api/v1/categories` & `GET /api/v1/categories/:slug` with Zod validation, PostgreSQL queries, verified partner counts, and automated API tests (`backend/tests/categories.test.ts`), plus TanStack Query-backed `DisposalGuideView` with search, pathway filtering, separate `Batteries & Power Banks` pathway, full guide modal, and `/disposal-guide` + `/dashboard/disposal-guide` routes.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 3 (M3.2–M3.9):** Categories & Disposal Guide, Recycler Directory + Leaflet/OSM map, Image Upload + Item Registration, Request Submission/Cancellation, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
+- [ ] **Phase 3 (M3.3–M3.9):** Recycler Directory + Leaflet/OSM map, Image Upload + Item Registration, Request Submission/Cancellation, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
@@ -49,3 +50,7 @@
   - `prisma db seed` seeded `10` categories and `3` demo partners cleanly.
   - Live `GET /health` returned `200 OK` (`"database":"connected"`, `"supabaseConfigured":true`).
   - Live Supabase Auth `/auth/v1/health` returned `200 OK`; `anonClient.auth.signUp` created a test user and returned `EMAIL_CONFIRMATION_REQUIRED` (not bypassed); temporary test user deleted cleanly via Supabase Admin API.
+- **2026-12-17 (Phase 3 – M3.2):**
+  - `backend`: `npm.cmd test` (`6/6` passing, including `categories.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - Live PostgreSQL API check: `GET /api/v1/categories` returned `10` seeded categories; `GET /api/v1/categories/batteries-power-banks` returned `isBatteryCategory: true`, `verifiedPartnerCount: 1`; unknown slug returned `404`.
+  - `frontend`: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).

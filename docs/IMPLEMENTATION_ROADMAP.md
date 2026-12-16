@@ -27,7 +27,7 @@
 - **Dependencies:** Phase 2 complete.
 - **Logical Milestones:**
   - **M3.1:** Public About E-Cycle & How It Works pages *(Completed 2026-12-17)*
-  - **M3.2:** Backend E-Waste Categories API + Public/Citizen Disposal Guide UI (with separate Battery pathway)
+  - **M3.2:** Backend E-Waste Categories API + Public/Citizen Disposal Guide UI (with separate Battery pathway) *(Completed 2026-12-17)*
   - **M3.3:** Backend Recycler Directory API + Public/Citizen Leaflet/OpenStreetMap Directory & Search/Filter UI
   - **M3.4:** Backend Secure Image Upload (Supabase Storage) & E-Waste Item Registration API + Tests
   - **M3.5:** Backend Disposal Request Submission, Lifecycle State Machine Init & Cancellation API + Tests

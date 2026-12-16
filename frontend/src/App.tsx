@@ -14,6 +14,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { AboutPage } from './pages/public/AboutPage';
+import { DisposalGuidePage } from './pages/public/DisposalGuidePage';
 import { HowItWorksPage } from './pages/public/HowItWorksPage';
 import { LandingPage } from './pages/public/LandingPage';
 import { PublicPlaceholderPage } from './pages/public/PublicPlaceholderPage';
@@ -38,16 +39,7 @@ export function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
-                <Route
-                  path="/disposal-guide"
-                  element={
-                    <PublicPlaceholderPage
-                      title="Category-Wise Disposal Guide"
-                      description="Database-driven disposal instructions including a separate battery disposal pathway will be wired in Phase 3."
-                      phaseLabel="Phase 3 Module"
-                    />
-                  }
-                />
+                <Route path="/disposal-guide" element={<DisposalGuidePage portalMode="public" />} />
                 <Route
                   path="/recyclers"
                   element={
@@ -78,6 +70,10 @@ export function App() {
                         phaseTarget="Phase 3"
                       />
                     }
+                  />
+                  <Route
+                    path="disposal-guide"
+                    element={<DisposalGuidePage portalMode="citizen" />}
                   />
                   <Route
                     path="*"

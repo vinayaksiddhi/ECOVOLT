@@ -1,4 +1,5 @@
 import type { AppUser, UserProfile } from '../types/auth';
+import type { EwasteCategory } from '../types/category';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
@@ -102,4 +103,26 @@ export async function updateMyProfile(
     accessToken,
     body: JSON.stringify(payload),
   });
+}
+
+export interface CategoryListFilters {
+  search?: string;
+  batteryOnly?: boolean;
+}
+
+export async function fetchCategories(
+  filters: CategoryListFilters = {},
+): Promise<{ categories: EwasteCategory[] }> {
+  const params = new URLSearchParams({ activeOnly: 'true' });
+  if (filters.search?.trim()) {
+    params.set('search', filters.search.trim());
+  }
+  if (filters.batteryOnly !== undefined) {
+    params.set('batteryOnly', String(filters.batteryOnly));
+  }
+  return apiRequest<{ categories: EwasteCategory[] }>(`/categories?${params.toString()}`);
+}
+
+export async function fetchCategoryBySlug(slug: string): Promise<{ category: EwasteCategory }> {
+  return apiRequest<{ category: EwasteCategory }>(`/categories/${encodeURIComponent(slug)}`);
 }

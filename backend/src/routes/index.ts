@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authRouter } from '../modules/auth/auth.routes';
+import { categoriesRouter } from '../modules/categories/categories.routes';
 
 export const apiV1Router = Router();
 
@@ -8,8 +9,9 @@ apiV1Router.get('/', (_req, res) => {
     name: 'E-Cycle API',
     version: 'v1',
     status: 'operational',
-    phase: 'Phase 2 - Database & Authentication',
+    phase: 'Phase 3 - Public Website & Citizen Portal',
   });
 });
 
 apiV1Router.use('/auth', authRouter);
+apiV1Router.use('/categories', categoriesRouter);

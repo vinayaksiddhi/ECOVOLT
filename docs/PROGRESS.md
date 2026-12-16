@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 Complete – Ready for Phase 4 (Recycler Portal)
+**Active Phase:** Phase 4 – Recycler Portal (Milestone 4.1 Complete)
 
 ---
 
@@ -34,9 +34,11 @@
   - **M3.7:** Built data-driven `CitizenDashboardPage` (`/dashboard`), paginated/filterable `MyRequestsPage` (`/dashboard/requests`), and `RequestDetailsPage` (`/dashboard/requests/:id`) featuring item/partner/schedule/disposal summaries, chronological `StatusHistory` timeline, and confirmed cancellation flow (`requestUtils.ts`, `requestUtils.test.ts`).
   - **M3.8:** Implemented Notifications REST API (`GET /api/v1/notifications`, `GET /unread-count`, `PATCH /:id/read`, `PATCH /read-all`) with ownership enforcement and idempotent read handling, centralized lifecycle notification templates with duplicate prevention (`notificationTemplates.ts`), `/dashboard/notifications` UI, live unread bell integration in `PortalShell`, and tests (`backend/tests/notifications.test.ts`, `frontend/tests/notifications.test.ts`).
   - **M3.9:** Hardened `PATCH /api/v1/auth/profile` against privileged field tampering (`role`, `isActive`, `isDemo`, `verificationStatus` return `403 FORBIDDEN`), implemented `ProfilePage` (`/dashboard/profile`) and `SettingsPage` (`/dashboard/settings`) with Zod validation (`profileSchemas.ts`), `AuthContext` refresh, Supabase password update/reset & confirmed sign-out (`ConfirmDialog`), updated `CitizenLayout`/`App` routes, added `frontend/tests/profileSettings.test.ts`, and completed Phase 3 API/DB verification.
+- [x] **Phase 4 – Recycler Portal (In Progress):**
+  - **M4.1:** Implemented `/api/v1/recycler/*` endpoints (`GET/PATCH /profile`, `GET /requests`, `GET /requests/:id`, `PATCH /requests/:id/status`, `PATCH /requests/:id/disposal-record`, `POST /requests/:id/schedule`, `GET /schedules`) enforcing `RECYCLER` RBAC, active/verified partner gating, strict partner ownership, citizen PII masking before acceptance, transactional `StatusHistory` / `PickupSchedule` / `DisposalRecord` / `Notification` updates, and unit/integration tests (`backend/tests/recycler.test.ts`).
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 4:** Recycler Portal.
+- [ ] **Phase 4 (M4.2–M4.4):** Recycler Portal Frontend UI, tests, and Phase 4 live verification.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
@@ -86,3 +88,5 @@
   - `frontend`: `npm.cmd test` (`16/16` passing including `profileSettings.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
   - Live Phase 3 API/DB verification (`node dist/server.js`): `GET /health` (`200`, `database: connected`, `supabaseConfigured: true`), `GET /api/v1/categories` (`200`, `10` categories including separate `batteries-power-banks`), `GET /api/v1/partners` (`200`, `2` verified partners), unauthenticated `401` guards verified on `GET /api/v1/auth/me`, `PATCH /api/v1/auth/profile`, `GET /api/v1/items`, `GET /api/v1/requests/my`, `GET /api/v1/notifications`, `POST /api/v1/uploads/item-image`, plus live PostgreSQL `updateUserProfile` persistence roundtrip verified with full temp-user cleanup.
   - Known boundary: authenticated browser E2E through `/dashboard/*` requires signing in with an email-confirmed Supabase account (kept enabled by design).
+- **2026-12-17 (Phase 4 – M4.1):**
+  - `backend`: `npm.cmd test` (`23/23` passing including `recycler.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.

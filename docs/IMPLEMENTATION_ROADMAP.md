@@ -38,9 +38,14 @@
 - **Deliverables:** End-to-end Citizen workflow persisted in PostgreSQL.
 - **Testing:** Image MIME/size validation, item persistence across reload, verified-only partner selection, request creation & cancellation, RBAC ownership isolation.
 
-## Phase 4 – Recycler Portal
+## Phase 4 – Recycler Portal (In Progress)
 - **Objectives:** Build Recycler Overview, Incoming Requests, Accepted Requests, Pickup Schedule management, Request Details with validated state transitions, Handover Confirmation & `DisposalRecord` form, Processing Updates, and Partner Profile management.
 - **Dependencies:** Phase 3 complete.
+- **Logical Milestones:**
+  - **M4.1:** Backend Recycler Operations, Partner Profile, Pickup Schedules & `DisposalRecord` APIs + RBAC Tests *(Completed 2026-12-17)*
+  - **M4.2:** Frontend Recycler API Client, Overview Dashboard, Notifications & Partner Profile UI
+  - **M4.3:** Frontend Incoming/Accepted Requests, Pickup Schedule, Collection/Handover, Processing & Request Details UI
+  - **M4.4:** Frontend Recycler Tests, Live API/DB Verification & Phase 4 Audit
 - **Deliverables:** Complete Recycler workflow with transactional `StatusHistory`, `PickupSchedule`, `DisposalRecord`, and `Notification` updates.
 - **Testing:** Reject without reason rejected (`400`), cross-partner access blocked (`403`), invalid status transitions blocked (`409`).
 

@@ -180,12 +180,17 @@
 - **409 Error:** `INVALID_STATE_TRANSITION`
 
 ### `GET /api/v1/recycler/requests`
-- **Purpose:** List requests assigned to authenticated recycler's `Partner` (`?status=&collectionMode=&page=1&limit=20`).
+- **Purpose:** List requests assigned to authenticated recycler's `Partner` (`?status=&collectionMode=&search=&page=1&limit=20`), including partner-wide `summary` counts and PII-masked citizen coordination fields.
 - **Auth:** Required | **Roles:** `RECYCLER`
 
-### `PATCH /api/v1/recycler/requests/:id/status`
-- **Purpose:** Recycler advances request state using validated state machine (`UNDER_REVIEW`, `ACCEPTED`, `REJECTED`, `COLLECTED`, `RECEIVED`, `PROCESSING`, `COMPLETED`).
+### `GET /api/v1/recycler/requests/:id`
+- **Purpose:** Fetch single request assigned to the recycler's `Partner` with item, signed photo URL, schedule, disposal record, `statusHistory`, and PII-masked citizen details.
 - **Auth:** Required | **Roles:** `RECYCLER` (assigned partner only)
+- **403/404 Errors:** `FORBIDDEN`, `REQUEST_NOT_FOUND`, `PARTNER_NOT_LINKED`
+
+### `PATCH /api/v1/recycler/requests/:id/status`
+- **Purpose:** Verified active recycler advances request state using validated state machine (`UNDER_REVIEW`, `ACCEPTED`, `REJECTED`, `COLLECTED`, `RECEIVED`, `PROCESSING`, `COMPLETED`).
+- **Auth:** Required | **Roles:** `RECYCLER` (verified active assigned partner only)
 - **Request Body:**
 ```json
 {
@@ -203,13 +208,23 @@
 }
 ```
 - **200 Response:** `{ "request": { ... }, "statusHistory": [ ... ], "disposalRecord": { ... } }`
-- **400/403/409 Errors:** `VALIDATION_ERROR`, `FORBIDDEN`, `INVALID_STATE_TRANSITION`, `REJECTION_REASON_REQUIRED`
+- **400/403/409 Errors:** `VALIDATION_ERROR`, `FORBIDDEN`, `PARTNER_NOT_VERIFIED`, `INVALID_STATE_TRANSITION`, `REJECTION_REASON_REQUIRED`
+
+### `PATCH /api/v1/recycler/requests/:id/disposal-record`
+- **Purpose:** Update `DisposalRecord` metadata (`actualQuantity`, `weightKg`, `processingMethod`, `processingNotes`, `outcomeStatus`, `referenceCode`) while request is in `RECEIVED` or `PROCESSING`.
+- **Auth:** Required | **Roles:** `RECYCLER` (verified active assigned partner only)
+- **200 Response:** `{ "request": { ... }, "disposalRecord": { ... } }`
+- **403/409 Errors:** `FORBIDDEN`, `PARTNER_NOT_VERIFIED`, `INVALID_STATE_TRANSITION`
 
 ### `POST /api/v1/recycler/requests/:id/schedule`
 - **Purpose:** Schedule or reschedule pickup (`PICKUP` mode requests in `ACCEPTED` or `PICKUP_SCHEDULED` status).
-- **Auth:** Required | **Roles:** `RECYCLER` (assigned partner only)
+- **Auth:** Required | **Roles:** `RECYCLER` (verified active assigned partner only)
 - **Request Body:** `{ "scheduledDate": "2026-12-21", "timeSlot": "10:00 AM - 12:00 PM", "collectorName": "Ramesh K", "collectorPhone": "+919900112233", "vehicleInfo": "KA-01-AB-1234", "notes": "Call on arrival" }`
 - **200 Response:** `{ "schedule": { ... }, "request": { "status": "PICKUP_SCHEDULED", ... } }`
+
+### `GET /api/v1/recycler/schedules`
+- **Purpose:** List pickup schedules assigned to the authenticated recycler's `Partner` (`?status=&from=&to=&page=1&limit=20`).
+- **Auth:** Required | **Roles:** `RECYCLER`
 
 ---
 

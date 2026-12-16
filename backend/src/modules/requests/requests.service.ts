@@ -1,6 +1,5 @@
 import {
   CollectionMode,
-  NotificationType,
   Prisma,
   RequestStatus,
   ScheduleStatus,
@@ -16,6 +15,10 @@ import {
 } from '../../domain/requestLifecycle';
 import { AppError } from '../../middleware/errorHandler';
 import type { AuthenticatedUser } from '../../types/express';
+import {
+  buildLifecycleNotificationContent,
+  createDeduplicatedNotification,
+} from '../notifications/notificationTemplates';
 import { signStoredImagePath, type StorageOps } from '../uploads/uploads.service';
 import type {
   CancelRequestInput,
@@ -264,14 +267,17 @@ export async function createDisposalRequest(
         },
       });
 
-      await tx.notification.create({
-        data: {
-          userId: partner.userId,
-          requestId: request.id,
-          title: `New Disposal Request (${requestNumber})`,
-          message: `A citizen submitted a ${input.collectionMode.toLowerCase()} request for "${item.itemName}".`,
-          type: NotificationType.REQUEST_UPDATE,
-        },
+      const submittedNotification = buildLifecycleNotificationContent({
+        status: RequestStatus.SUBMITTED,
+        requestNumber,
+        itemName: item.itemName,
+        collectionMode: input.collectionMode,
+      });
+
+      await createDeduplicatedNotification(tx, {
+        userId: partner.userId,
+        requestId: request.id,
+        ...submittedNotification,
       });
 
       return request.id;
@@ -422,14 +428,16 @@ export async function cancelDisposalRequest(
           ? existing.userId
           : existing.partner.userId;
 
-      await tx.notification.create({
-        data: {
-          userId: notifyUserId,
-          requestId: existing.id,
-          title: `Request Cancelled (${existing.requestNumber})`,
-          message: `Disposal request ${existing.requestNumber} was cancelled. Reason: ${reasonText}`,
-          type: NotificationType.REQUEST_UPDATE,
-        },
+      const cancelNotification = buildLifecycleNotificationContent({
+        status: RequestStatus.CANCELLED,
+        requestNumber: existing.requestNumber,
+        cancellationReason: reasonText,
+      });
+
+      await createDeduplicatedNotification(tx, {
+        userId: notifyUserId,
+        requestId: existing.id,
+        ...cancelNotification,
       });
     },
     { maxWait: 10000, timeout: 15000 },

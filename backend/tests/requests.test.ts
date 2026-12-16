@@ -392,6 +392,19 @@ function makeFakePrisma() {
       update: async () => {},
     },
     notification: {
+      findFirst: async ({
+        where,
+      }: {
+        where: { userId: string; requestId?: string | null; title?: string };
+      }) => {
+        const match = notifications.find(
+          (n) =>
+            n.userId === where.userId &&
+            n.requestId === where.requestId &&
+            n.title === where.title,
+        );
+        return match ? { id: 'notif-existing' } : null;
+      },
       create: async ({ data }: { data: { userId: string; requestId: string; title: string } }) => {
         notifications.push(data);
         return data;

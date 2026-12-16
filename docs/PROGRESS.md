@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.2 Complete)
+**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.3 Complete)
 
 ---
 
@@ -27,9 +27,10 @@
 - [x] **Phase 3 – Public Website and Citizen Portal (In Progress):**
   - **M3.1:** Built `AboutPage` and `HowItWorksPage` covering platform scope boundary, BMSIT&M context, three portals, 6-step workflow, and separate battery disposal pathway notice.
   - **M3.2:** Implemented `GET /api/v1/categories` & `GET /api/v1/categories/:slug` with Zod validation, PostgreSQL queries, verified partner counts, and automated API tests (`backend/tests/categories.test.ts`), plus TanStack Query-backed `DisposalGuideView` with search, pathway filtering, separate `Batteries & Power Banks` pathway, full guide modal, and `/disposal-guide` + `/dashboard/disposal-guide` routes.
+  - **M3.3:** Implemented `GET /api/v1/partners` & `GET /api/v1/partners/:id` (pagination, search, city, category, pickup/dropoff, verifiedOnly, includeDemo filters; excludes suspended/rejected; withholds private/contact fields for unverified partners) + `backend/tests/partners.test.ts`, and built responsive `PartnerDirectoryView` + Leaflet/OpenStreetMap `PartnerMap` with Split/List/Map view switching, distinct Verified/Pending/Demo badges, graceful missing-coordinate handling, and `/recyclers` + `/dashboard/recyclers` routes.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 3 (M3.3–M3.9):** Recycler Directory + Leaflet/OSM map, Image Upload + Item Registration, Request Submission/Cancellation, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
+- [ ] **Phase 3 (M3.4–M3.9):** Image Upload + Item Registration, Request Submission/Cancellation, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
@@ -54,3 +55,7 @@
   - `backend`: `npm.cmd test` (`6/6` passing, including `categories.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
   - Live PostgreSQL API check: `GET /api/v1/categories` returned `10` seeded categories; `GET /api/v1/categories/batteries-power-banks` returned `isBatteryCategory: true`, `verifiedPartnerCount: 1`; unknown slug returned `404`.
   - `frontend`: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 3 – M3.3):**
+  - `backend`: `npm.cmd test` (`9/9` passing, including `partners.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - Live PostgreSQL API check: `GET /api/v1/partners` returned `2` verified partners (`1` with pickup), `?verifiedOnly=false` returned `3` partners with `PENDING` marked `isEligibleForCollection: false` and `email: null`.
+  - `frontend`: `npm.cmd test` (`1/1` passing for `partnerMapUtils.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).

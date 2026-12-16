@@ -1,6 +1,12 @@
 import type { AppUser, UserProfile } from '../types/auth';
 import type { EwasteCategory } from '../types/category';
 import type {
+  CreateItemPayload,
+  EwasteItem,
+  PaginatedItemsResponse,
+  UploadItemImageResponse,
+} from '../types/item';
+import type {
   PaginatedPartnersResponse,
   PartnerListFilters,
   PublicPartner,
@@ -155,4 +161,70 @@ export async function fetchPartners(
 
 export async function fetchPartnerById(id: string): Promise<{ partner: PublicPartner }> {
   return apiRequest<{ partner: PublicPartner }>(`/partners/${encodeURIComponent(id)}`);
+}
+
+export async function uploadItemImage(
+  accessToken: string,
+  file: File,
+): Promise<UploadItemImageResponse> {
+  const formData = new FormData();
+  formData.append('image', file);
+  return apiRequest<UploadItemImageResponse>('/uploads/item-image', {
+    method: 'POST',
+    accessToken,
+    body: formData,
+  });
+}
+
+export async function fetchMyItems(
+  accessToken: string,
+  params: { page?: number; limit?: number; categoryId?: string } = {},
+): Promise<PaginatedItemsResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.categoryId) qs.set('categoryId', params.categoryId);
+  const query = qs.toString();
+  return apiRequest<PaginatedItemsResponse>(`/items${query ? `?${query}` : ''}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function createEwasteItem(
+  accessToken: string,
+  payload: CreateItemPayload,
+): Promise<{ item: EwasteItem }> {
+  return apiRequest<{ item: EwasteItem }>('/items', {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchItemById(
+  accessToken: string,
+  id: string,
+): Promise<{ item: EwasteItem }> {
+  return apiRequest<{ item: EwasteItem }>(`/items/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function deleteEwasteItem(accessToken: string, id: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/items/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(
+      response.status,
+      data?.error?.code ?? 'DELETE_FAILED',
+      data?.error?.message ?? `Delete failed with status ${response.status}`,
+    );
+  }
 }

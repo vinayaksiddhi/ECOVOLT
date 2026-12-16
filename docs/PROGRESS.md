@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.7 Complete)
+**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.8 Complete)
 
 ---
 
@@ -32,9 +32,10 @@
   - **M3.5:** Implemented centralized `requestLifecycle.ts` state machine and Citizen Requests API (`POST /api/v1/requests`, `GET /api/v1/requests/my`, `GET /api/v1/requests/:id`, `POST /api/v1/requests/:id/cancel`) enforcing item ownership, verified-only partners, category & mode compatibility, atomic `StatusHistory` + `Notification` transactions, and cancellation rules (`requestLifecycle.test.ts`, `requests.test.ts`).
   - **M3.6:** Built interactive Leaflet `LocationPickerMap` and 5-step Citizen `RaiseRequestPage` wizard (`/dashboard/raise-request`) with live category & battery pathway guidance, secure Supabase image upload (`ImageUploadField`), verified-only partner & supported mode selection, form state preservation, double-submit prevention, review screen, and request confirmation state (`wizardUtils.test.ts`, `apiRequests.test.ts`).
   - **M3.7:** Built data-driven `CitizenDashboardPage` (`/dashboard`), paginated/filterable `MyRequestsPage` (`/dashboard/requests`), and `RequestDetailsPage` (`/dashboard/requests/:id`) featuring item/partner/schedule/disposal summaries, chronological `StatusHistory` timeline, and confirmed cancellation flow (`requestUtils.ts`, `requestUtils.test.ts`).
+  - **M3.8:** Implemented Notifications REST API (`GET /api/v1/notifications`, `GET /unread-count`, `PATCH /:id/read`, `PATCH /read-all`) with ownership enforcement and idempotent read handling, centralized lifecycle notification templates with duplicate prevention (`notificationTemplates.ts`), `/dashboard/notifications` UI, live unread bell integration in `PortalShell`, and tests (`backend/tests/notifications.test.ts`, `frontend/tests/notifications.test.ts`).
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 3 (M3.8–M3.9):** Notifications API & UI, Citizen Profile & Settings UI.
+- [ ] **Phase 3 (M3.9):** Citizen Profile & Settings UI (`/dashboard/profile`) and Phase 3 final verification.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
@@ -76,3 +77,7 @@
 - **2026-12-17 (Phase 3 – M3.7):**
   - `frontend`: `npm.cmd test` (`10/10` passing including `requestUtils.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
   - Limitation noted: `GET /api/v1/requests/my` filters by `status`, `page`, and `limit` server-side; text search filters the currently fetched page client-side via `filterRequestsBySearch`. Live browser session testing of authenticated dashboard pages awaits a confirmed Supabase user login (email confirmation remains enabled).
+- **2026-12-17 (Phase 3 – M3.8):**
+  - `backend`: `npm.cmd test` (`19/19` passing including `notifications.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - Live PostgreSQL verification: tested `createDeduplicatedNotification` (blocked duplicate), `listUserNotifications`, `getUnreadNotificationCount`, idempotent `markNotificationRead`, and `markAllNotificationsRead` with full cleanup.
+  - `frontend`: `npm.cmd test` (`13/13` passing including `notifications.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).

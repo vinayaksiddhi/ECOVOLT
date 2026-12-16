@@ -33,7 +33,7 @@
   - **M3.5:** Backend Disposal Request Submission, Lifecycle State Machine Init & Cancellation API + Tests *(Completed 2026-12-17)*
   - **M3.6:** Citizen E-Waste Item Registration & Raise Disposal Request UI (with Leaflet Location Picker) *(Completed 2026-12-17)*
   - **M3.7:** Citizen Dashboard Overview, My Requests & Request Details (`StatusHistory` Timeline) UI *(Completed 2026-12-17)*
-  - **M3.8:** Notifications Backend API + Citizen Notifications UI
+  - **M3.8:** Notifications Backend API + Citizen Notifications UI *(Completed 2026-12-17)*
   - **M3.9:** Citizen Profile & Settings UI + Full Phase 3 E2E Verification
 - **Deliverables:** End-to-end Citizen workflow persisted in PostgreSQL.
 - **Testing:** Image MIME/size validation, item persistence across reload, verified-only partner selection, request creation & cancellation, RBAC ownership isolation.

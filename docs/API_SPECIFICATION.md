@@ -216,12 +216,24 @@
 ## 6. Notifications
 
 ### `GET /api/v1/notifications`
-- **Purpose:** List authenticated user's notifications (`?unreadOnly=false&page=1&limit=20`).
+- **Purpose:** List authenticated user's notifications (`?unreadOnly=false&page=1&limit=20`), ordered newest first, including `unreadCount` and `request` summary (`id`, `requestNumber`, `status`).
 - **Auth:** Required | **Roles:** `CITIZEN`, `RECYCLER`, `ADMIN`
+- **200 Response:** `{ "notifications": [ ... ], "unreadCount": 2, "pagination": { "page": 1, "limit": 20, "total": 2, "totalPages": 1 } }`
 
-### `PATCH /api/v1/notifications/:id/read` & `PATCH /api/v1/notifications/read-all`
-- **Purpose:** Mark one or all notifications as read.
+### `GET /api/v1/notifications/unread-count`
+- **Purpose:** Fetch live unread notification count for the authenticated user.
 - **Auth:** Required | **Roles:** `CITIZEN`, `RECYCLER`, `ADMIN`
+- **200 Response:** `{ "unreadCount": 2 }`
+
+### `PATCH /api/v1/notifications/:id/read`
+- **Purpose:** Idempotently mark a single owned notification as read (`403 FORBIDDEN` for another user's notification, `404 NOTIFICATION_NOT_FOUND` if missing).
+- **Auth:** Required | **Roles:** `CITIZEN`, `RECYCLER`, `ADMIN`
+- **200 Response:** `{ "notification": { ... } }`
+
+### `PATCH /api/v1/notifications/read-all`
+- **Purpose:** Mark all unread notifications for the authenticated user as read.
+- **Auth:** Required | **Roles:** `CITIZEN`, `RECYCLER`, `ADMIN`
+- **200 Response:** `{ "updatedCount": 2 }`
 
 ---
 

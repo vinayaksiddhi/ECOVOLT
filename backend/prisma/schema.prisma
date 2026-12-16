@@ -79,7 +79,14 @@ model User {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
-  profile Profile?
+  profile               Profile?
+  partner               Partner?         @relation("PartnerOwner")
+  verifiedPartners      Partner[]        @relation("PartnerVerifier")
+  ewasteItems           EwasteItem[]
+  ewasteRequests        EwasteRequest[]
+  statusChanges         StatusHistory[]
+  disposalConfirmations DisposalRecord[]
+  notifications         Notification[]
 
   @@index([role], map: "idx_users_role")
   @@index([isActive], map: "idx_users_is_active")
@@ -120,6 +127,200 @@ model EwasteCategory {
   createdAt            DateTime @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime @updatedAt @db.Timestamptz(6)
 
+  items             EwasteItem[]
+  partnerCategories PartnerCategory[]
+
   @@index([isActive, sortOrder], map: "idx_categories_active_order")
   @@map("ewaste_categories")
+}
+
+model EwasteItem {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @db.Uuid
+  categoryId    String        @db.Uuid
+  itemName      String        @db.VarChar(150)
+  quantity      Int
+  description   String        @db.Text
+  condition     ItemCondition
+  imagePath     String?       @db.VarChar(500)
+  imageUrl      String?       @db.VarChar(1000)
+  approxAddress String        @db.VarChar(255)
+  latitude      Float?
+  longitude     Float?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(6)
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category EwasteCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  requests EwasteRequest[]
+
+  @@index([userId, createdAt], map: "idx_items_user_created")
+  @@index([categoryId], map: "idx_items_category")
+  @@map("ewaste_items")
+}
+
+model Partner {
+  id                  String             @id @default(uuid()) @db.Uuid
+  userId              String             @unique @db.Uuid
+  organizationName    String             @db.VarChar(180)
+  registrationNumber  String?            @db.VarChar(100)
+  email               String             @db.VarChar(255)
+  phone               String             @db.VarChar(20)
+  address             String             @db.VarChar(255)
+  city                String             @db.VarChar(100)
+  state               String             @db.VarChar(100)
+  postalCode          String             @db.VarChar(20)
+  latitude            Float?
+  longitude           Float?
+  serviceAreas        String[]           @default([])
+  supportsPickup      Boolean            @default(false)
+  supportsDropoff     Boolean            @default(true)
+  operatingHours      String?            @db.VarChar(150)
+  verificationStatus  VerificationStatus @default(PENDING)
+  verificationRemarks String?            @db.Text
+  verifiedAt          DateTime?          @db.Timestamptz(6)
+  verifiedById        String?            @db.Uuid
+  isDemo              Boolean            @default(false)
+  isActive            Boolean            @default(true)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(6)
+
+  user              User              @relation("PartnerOwner", fields: [userId], references: [id], onDelete: Restrict)
+  verifiedBy        User?             @relation("PartnerVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  partnerCategories PartnerCategory[]
+  requests          EwasteRequest[]
+  pickupSchedules   PickupSchedule[]
+  disposalRecords   DisposalRecord[]
+
+  @@index([verificationStatus, city], map: "idx_partners_verification_city")
+  @@index([isActive], map: "idx_partners_active")
+  @@map("partners")
+}
+
+model PartnerCategory {
+  id         String   @id @default(uuid()) @db.Uuid
+  partnerId  String   @db.Uuid
+  categoryId String   @db.Uuid
+  notes      String?  @db.VarChar(255)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  partner  Partner        @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  category EwasteCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([partnerId, categoryId])
+  @@index([categoryId], map: "idx_partner_categories_category")
+  @@map("partner_categories")
+}
+
+model EwasteRequest {
+  id                 String         @id @default(uuid()) @db.Uuid
+  requestNumber      String         @unique @db.VarChar(30)
+  userId             String         @db.Uuid
+  itemId             String         @db.Uuid
+  partnerId          String         @db.Uuid
+  collectionMode     CollectionMode
+  preferredDate      DateTime       @db.Date
+  pickupAddress      String?        @db.VarChar(255)
+  latitude           Float?
+  longitude          Float?
+  userNotes          String?        @db.Text
+  status             RequestStatus  @default(SUBMITTED)
+  rejectionReason    String?        @db.Text
+  cancellationReason String?        @db.Text
+  createdAt          DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(6)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  item           EwasteItem      @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  partner        Partner         @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  pickupSchedule PickupSchedule?
+  statusHistory  StatusHistory[]
+  disposalRecord DisposalRecord?
+  notifications  Notification[]
+
+  @@index([userId, status], map: "idx_requests_user_status")
+  @@index([partnerId, status], map: "idx_requests_partner_status")
+  @@index([status, createdAt], map: "idx_requests_status_created")
+  @@map("ewaste_requests")
+}
+
+model PickupSchedule {
+  id             String         @id @default(uuid()) @db.Uuid
+  requestId      String         @unique @db.Uuid
+  partnerId      String         @db.Uuid
+  scheduledDate  DateTime       @db.Date
+  timeSlot       String         @db.VarChar(60)
+  collectorName  String         @db.VarChar(120)
+  collectorPhone String         @db.VarChar(20)
+  vehicleInfo    String?        @db.VarChar(100)
+  notes          String?        @db.Text
+  status         ScheduleStatus @default(SCHEDULED)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+
+  request EwasteRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  partner Partner       @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, scheduledDate], map: "idx_schedules_partner_date")
+  @@map("pickup_schedules")
+}
+
+model StatusHistory {
+  id          String         @id @default(uuid()) @db.Uuid
+  requestId   String         @db.Uuid
+  fromStatus  RequestStatus?
+  toStatus    RequestStatus
+  changedById String         @db.Uuid
+  actorRole   UserRole
+  remarks     String?        @db.Text
+  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+
+  request   EwasteRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  changedBy User          @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([requestId, createdAt], map: "idx_status_history_request_created")
+  @@map("status_histories")
+}
+
+model DisposalRecord {
+  id                  String          @id @default(uuid()) @db.Uuid
+  requestId           String          @unique @db.Uuid
+  partnerId           String          @db.Uuid
+  confirmedById       String          @db.Uuid
+  handoverConfirmedAt DateTime        @db.Timestamptz(6)
+  actualQuantity      Int
+  weightKg            Decimal?        @db.Decimal(8, 2)
+  processingMethod    String?         @db.VarChar(150)
+  processingNotes     String?         @db.Text
+  outcomeStatus       DisposalOutcome @default(HANDED_OVER)
+  referenceCode       String?         @db.VarChar(80)
+  isVerifiedData      Boolean         @default(true)
+  createdAt           DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime        @updatedAt @db.Timestamptz(6)
+
+  request     EwasteRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  partner     Partner       @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  confirmedBy User          @relation(fields: [confirmedById], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, handoverConfirmedAt], map: "idx_disposal_partner_date")
+  @@index([outcomeStatus], map: "idx_disposal_outcome")
+  @@map("disposal_records")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  requestId String?          @db.Uuid
+  title     String           @db.VarChar(150)
+  message   String           @db.Text
+  type      NotificationType @default(REQUEST_UPDATE)
+  isRead    Boolean          @default(false)
+  readAt    DateTime?        @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @db.Timestamptz(6)
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  request EwasteRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt], map: "idx_notifications_user_read_created")
+  @@map("notifications")
 }

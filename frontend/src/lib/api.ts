@@ -1,3 +1,5 @@
+import type { AppUser, UserProfile } from '../types/auth';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
 const BACKEND_ROOT_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
@@ -24,13 +26,21 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export interface ApiRequestOptions extends RequestInit {
+  accessToken?: string | null;
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { accessToken, headers, ...init } = options;
   const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+
   const response = await fetch(url, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
+      ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...headers,
     },
   });
 
@@ -56,4 +66,40 @@ export async function fetchHealth(): Promise<HealthResponse> {
     throw new Error(`Health check failed with status ${response.status}`);
   }
   return data as HealthResponse;
+}
+
+export interface SyncProfilePayload {
+  fullName: string;
+  phone?: string;
+  city?: string;
+  state?: string;
+}
+
+export async function syncCitizenProfile(
+  accessToken: string,
+  payload: SyncProfilePayload,
+): Promise<{ user: AppUser }> {
+  return apiRequest<{ user: AppUser }>('/auth/sync-profile', {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchCurrentUser(accessToken: string): Promise<{ user: AppUser }> {
+  return apiRequest<{ user: AppUser }>('/auth/me', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function updateMyProfile(
+  accessToken: string,
+  payload: Partial<SyncProfilePayload & { addressLine?: string; postalCode?: string }>,
+): Promise<{ profile: UserProfile }> {
+  return apiRequest<{ profile: UserProfile }>('/auth/profile', {
+    method: 'PATCH',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
 }

@@ -1,5 +1,5 @@
 // Prisma Schema for E-Cycle (PostgreSQL)
-// Phase 1: Datasource & generator foundation. Domain models are added in Phase 2.
+// Aligned with docs/DATABASE_DESIGN.md
 
 generator client {
   provider = "prisma-client-js"
@@ -9,4 +9,117 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  CITIZEN
+  RECYCLER
+  ADMIN
+}
+
+enum ItemCondition {
+  WORKING
+  PARTIALLY_WORKING
+  NON_WORKING
+  DAMAGED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum CollectionMode {
+  PICKUP
+  DROPOFF
+}
+
+enum RequestStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+  PICKUP_SCHEDULED
+  COLLECTED
+  RECEIVED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+enum ScheduleStatus {
+  SCHEDULED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum DisposalOutcome {
+  HANDED_OVER
+  PROCESSING
+  RECYCLED
+  REFURBISHED
+  SAFELY_DISPOSED
+}
+
+enum NotificationType {
+  REQUEST_UPDATE
+  PARTNER_VERIFICATION
+  SYSTEM
+}
+
+model User {
+  id        String   @id @db.Uuid
+  email     String   @unique @db.VarChar(255)
+  role      UserRole @default(CITIZEN)
+  isActive  Boolean  @default(true)
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  profile Profile?
+
+  @@index([role], map: "idx_users_role")
+  @@index([isActive], map: "idx_users_is_active")
+  @@map("users")
+}
+
+model Profile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  fullName    String   @db.VarChar(120)
+  phone       String?  @db.VarChar(20)
+  addressLine String?  @db.VarChar(255)
+  city        String?  @db.VarChar(100)
+  state       String?  @db.VarChar(100)
+  postalCode  String?  @db.VarChar(20)
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model EwasteCategory {
+  id                   String   @id @default(uuid()) @db.Uuid
+  name                 String   @unique @db.VarChar(100)
+  slug                 String   @unique @db.VarChar(100)
+  description          String   @db.Text
+  isBatteryCategory    Boolean  @default(false)
+  handlingInstructions String   @db.Text
+  preparationSteps     String   @db.Text
+  disposalRoute        String   @db.Text
+  specialPrecautions   String   @db.Text
+  isActive             Boolean  @default(true)
+  sortOrder            Int      @default(0)
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive, sortOrder], map: "idx_categories_active_order")
+  @@map("ewaste_categories")
 }

@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.4 Complete)
+**Active Phase:** Phase 3 – Public Website & Citizen Portal (Milestone 3.5 Complete)
 
 ---
 
@@ -29,9 +29,10 @@
   - **M3.2:** Implemented `GET /api/v1/categories` & `GET /api/v1/categories/:slug` with Zod validation, PostgreSQL queries, verified partner counts, and automated API tests (`backend/tests/categories.test.ts`), plus TanStack Query-backed `DisposalGuideView` with search, pathway filtering, separate `Batteries & Power Banks` pathway, full guide modal, and `/disposal-guide` + `/dashboard/disposal-guide` routes.
   - **M3.3:** Implemented `GET /api/v1/partners` & `GET /api/v1/partners/:id` (pagination, search, city, category, pickup/dropoff, verifiedOnly, includeDemo filters; excludes suspended/rejected; withholds private/contact fields for unverified partners) + `backend/tests/partners.test.ts`, and built responsive `PartnerDirectoryView` + Leaflet/OpenStreetMap `PartnerMap` with Split/List/Map view switching, distinct Verified/Pending/Demo badges, graceful missing-coordinate handling, and `/recyclers` + `/dashboard/recyclers` routes.
   - **M3.4:** Implemented `POST /api/v1/uploads/item-image` (magic-byte JPG/PNG/WEBP verification, 5 MB limit, path traversal protection, private `ewaste-images` Supabase Storage bucket, short-lived signed URLs) and citizen-owned `/api/v1/items` CRUD (`GET`, `POST`, `GET /:id`, `DELETE /:id`) with tests (`uploads.test.ts`, `items.test.ts`), plus frontend typed helpers and reusable `ImageUploadField`.
+  - **M3.5:** Implemented centralized `requestLifecycle.ts` state machine and Citizen Requests API (`POST /api/v1/requests`, `GET /api/v1/requests/my`, `GET /api/v1/requests/:id`, `POST /api/v1/requests/:id/cancel`) enforcing item ownership, verified-only partners, category & mode compatibility, atomic `StatusHistory` + `Notification` transactions, and cancellation rules (`requestLifecycle.test.ts`, `requests.test.ts`).
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 3 (M3.5–M3.9):** Request Submission/Cancellation API, Item & Request Wizard UI, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
+- [ ] **Phase 3 (M3.6–M3.9):** Item & Request Wizard UI, Citizen Overview/My Requests/Timeline, Notifications, Profile & Settings.
 - [ ] **Phase 4:** Recycler Portal.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
@@ -64,3 +65,6 @@
   - `backend`: `npm.cmd test` (`13/13` passing across `auth`, `categories`, `partners`, `uploads`, `items`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
   - Live Supabase Storage & PostgreSQL verification: confirmed `ewaste-images` bucket is private (`public: false`), signed URL fetched `200`, direct public URL blocked (`400`), item created/read with signed URL hydration in PostgreSQL, and deleted cleanly from DB + Storage (`STORAGE_FILES_AFTER_DELETE: 0`).
   - `frontend`: `npm.cmd test` (`1/1`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 3 – M3.5):**
+  - `backend`: `npm.cmd test` (`17/17` passing across `auth`, `categories`, `partners`, `uploads`, `items`, `requestLifecycle`, `requests`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - Live PostgreSQL verification: created disposal request (`ECY-2026-6B7AA1` in `SUBMITTED`), verified `listCitizenRequests` & `getRequestById`, cancelled request (`CANCELLED` with 2 ordered `StatusHistory` rows), and confirmed repeated cancellation rejected (`409`).

@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 4 – Recycler Portal (Milestone 4.1 Complete)
+**Active Phase:** Phase 4 – Recycler Portal (Milestone 4.2 Complete)
 
 ---
 
@@ -36,9 +36,10 @@
   - **M3.9:** Hardened `PATCH /api/v1/auth/profile` against privileged field tampering (`role`, `isActive`, `isDemo`, `verificationStatus` return `403 FORBIDDEN`), implemented `ProfilePage` (`/dashboard/profile`) and `SettingsPage` (`/dashboard/settings`) with Zod validation (`profileSchemas.ts`), `AuthContext` refresh, Supabase password update/reset & confirmed sign-out (`ConfirmDialog`), updated `CitizenLayout`/`App` routes, added `frontend/tests/profileSettings.test.ts`, and completed Phase 3 API/DB verification.
 - [x] **Phase 4 – Recycler Portal (In Progress):**
   - **M4.1:** Implemented `/api/v1/recycler/*` endpoints (`GET/PATCH /profile`, `GET /requests`, `GET /requests/:id`, `PATCH /requests/:id/status`, `PATCH /requests/:id/disposal-record`, `POST /requests/:id/schedule`, `GET /schedules`) enforcing `RECYCLER` RBAC, active/verified partner gating, strict partner ownership, citizen PII masking before acceptance, transactional `StatusHistory` / `PickupSchedule` / `DisposalRecord` / `Notification` updates, and unit/integration tests (`backend/tests/recycler.test.ts`).
+  - **M4.2:** Added Recycler TypeScript types, API helpers (`frontend/src/lib/api.ts`), pure helper/schema module (`recyclerUtils.ts`), `PortalShell` & `RecyclerLayout` notifications integration, `RecyclerDashboardPage` (`/recycler`) backed by real PostgreSQL summary metrics, and `RecyclerPartnerProfilePage` (`/recycler/profile`) with category selection and Leaflet facility coordinate pin.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 4 (M4.2–M4.4):** Recycler Portal Frontend UI, tests, and Phase 4 live verification.
+- [ ] **Phase 4 (M4.3–M4.4):** Recycler Requests, Schedules, Collection/Processing UI, frontend tests, and Phase 4 live verification.
 - [ ] **Phase 5:** Admin Portal & Analytics.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
@@ -90,3 +91,5 @@
   - Known boundary: authenticated browser E2E through `/dashboard/*` requires signing in with an email-confirmed Supabase account (kept enabled by design).
 - **2026-12-17 (Phase 4 – M4.1):**
   - `backend`: `npm.cmd test` (`23/23` passing including `recycler.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+- **2026-12-17 (Phase 4 – M4.2):**
+  - `frontend`: `npm.cmd test` (`16/16` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).

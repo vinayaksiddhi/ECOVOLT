@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authRouter } from '../modules/auth/auth.routes';
 import { categoriesRouter } from '../modules/categories/categories.routes';
+import { itemsRouter } from '../modules/items/items.routes';
 import { partnersRouter } from '../modules/partners/partners.routes';
 import { uploadsRouter } from '../modules/uploads/uploads.routes';
 
@@ -17,5 +18,6 @@ apiV1Router.get('/', (_req, res) => {
 
 apiV1Router.use('/auth', authRouter);
 apiV1Router.use('/categories', categoriesRouter);
+apiV1Router.use('/items', itemsRouter);
 apiV1Router.use('/partners', partnersRouter);
 apiV1Router.use('/uploads', uploadsRouter);

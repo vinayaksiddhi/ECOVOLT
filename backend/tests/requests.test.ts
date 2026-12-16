@@ -359,6 +359,20 @@ function makeFakePrisma() {
           partnerCategories: p.acceptedCategoryIds.map((cid) => ({ id: `pc-${cid}`, categoryId: cid })),
         };
       },
+      findFirst: async ({
+        where,
+      }: {
+        where: {
+          id: string;
+          partnerCategories?: { some?: { categoryId?: string } };
+        };
+      }) => {
+        const p = partners.get(where.id);
+        if (!p) return null;
+        const targetCat = where.partnerCategories?.some?.categoryId;
+        if (targetCat && !p.acceptedCategoryIds.includes(targetCat)) return null;
+        return { id: p.id };
+      },
     },
     statusHistory: {
       create: async ({ data }: { data: Omit<StoredHistory, 'id' | 'createdAt'> }) => {

@@ -141,146 +141,150 @@ export async function createDisposalRequest(
   db: PrismaClient = prisma,
   storageOps: StorageOps = {},
 ) {
-  const created = await db.$transaction(async (tx) => {
-    const item = await tx.ewasteItem.findUnique({
+  const [item, partner] = await Promise.all([
+    db.ewasteItem.findUnique({
       where: { id: input.itemId },
       select: { id: true, userId: true, categoryId: true, itemName: true },
-    });
-
-    if (!item) {
-      throw new AppError(404, 'ITEM_NOT_FOUND', 'E-waste item not found.');
-    }
-
-    if (item.userId !== actor.id) {
-      throw new AppError(
-        403,
-        'FORBIDDEN',
-        'You can only submit disposal requests for your own registered items.',
-      );
-    }
-
-    const existingActive = await tx.ewasteRequest.findFirst({
-      where: {
-        itemId: input.itemId,
-        status: { in: [...ACTIVE_REQUEST_STATUSES] },
-      },
-      select: { id: true, requestNumber: true },
-    });
-
-    if (existingActive) {
-      throw new AppError(
-        409,
-        'ACTIVE_REQUEST_EXISTS',
-        `Item already has an active disposal request (${existingActive.requestNumber}).`,
-      );
-    }
-
-    const partner = await tx.partner.findUnique({
+    }),
+    db.partner.findUnique({
       where: { id: input.partnerId },
-      include: {
-        partnerCategories: {
-          where: { categoryId: item.categoryId },
-          select: { id: true },
-        },
+      select: {
+        id: true,
+        userId: true,
+        isActive: true,
+        verificationStatus: true,
+        supportsPickup: true,
+        supportsDropoff: true,
       },
-    });
+    }),
+  ]);
 
-    if (!partner) {
-      throw new AppError(404, 'PARTNER_NOT_FOUND', 'Selected recycler partner was not found.');
-    }
+  if (!item) {
+    throw new AppError(404, 'ITEM_NOT_FOUND', 'E-waste item not found.');
+  }
 
-    if (!partner.isActive || partner.verificationStatus !== VerificationStatus.VERIFIED) {
-      throw new AppError(
-        422,
-        'PARTNER_NOT_VERIFIED',
-        'Disposal requests can only be submitted to active verified partners.',
-      );
-    }
+  if (item.userId !== actor.id) {
+    throw new AppError(
+      403,
+      'FORBIDDEN',
+      'You can only submit disposal requests for your own registered items.',
+    );
+  }
 
-    if (partner.partnerCategories.length === 0) {
-      throw new AppError(
-        422,
-        'CATEGORY_NOT_ACCEPTED',
-        'Selected partner does not accept this e-waste category.',
-      );
-    }
+  if (!partner) {
+    throw new AppError(404, 'PARTNER_NOT_FOUND', 'Selected recycler partner was not found.');
+  }
 
-    if (input.collectionMode === CollectionMode.PICKUP && !partner.supportsPickup) {
-      throw new AppError(
-        422,
-        'MODE_NOT_SUPPORTED',
-        'Selected partner does not support doorstep pickup.',
-      );
-    }
+  if (!partner.isActive || partner.verificationStatus !== VerificationStatus.VERIFIED) {
+    throw new AppError(
+      422,
+      'PARTNER_NOT_VERIFIED',
+      'Disposal requests can only be submitted to active verified partners.',
+    );
+  }
 
-    if (input.collectionMode === CollectionMode.DROPOFF && !partner.supportsDropoff) {
-      throw new AppError(
-        422,
-        'MODE_NOT_SUPPORTED',
-        'Selected partner does not support facility drop-off.',
-      );
-    }
+  if (input.collectionMode === CollectionMode.PICKUP && !partner.supportsPickup) {
+    throw new AppError(
+      422,
+      'MODE_NOT_SUPPORTED',
+      'Selected partner does not support doorstep pickup.',
+    );
+  }
 
-    const requestNumber = generateRequestNumber();
-    const preferredDate = new Date(`${input.preferredDate}T00:00:00.000Z`);
+  if (input.collectionMode === CollectionMode.DROPOFF && !partner.supportsDropoff) {
+    throw new AppError(
+      422,
+      'MODE_NOT_SUPPORTED',
+      'Selected partner does not support facility drop-off.',
+    );
+  }
 
-    const request = await tx.ewasteRequest.create({
-      data: {
-        requestNumber,
-        userId: actor.id,
-        itemId: item.id,
-        partnerId: partner.id,
-        collectionMode: input.collectionMode,
-        preferredDate,
-        pickupAddress:
-          input.collectionMode === CollectionMode.PICKUP
-            ? input.pickupAddress?.trim() || null
-            : input.pickupAddress?.trim() || null,
-        latitude: input.latitude ?? null,
-        longitude: input.longitude ?? null,
-        userNotes: input.userNotes?.trim() || null,
-        status: RequestStatus.SUBMITTED,
-      },
-      include: requestInclude,
-    });
-
-    const history = await tx.statusHistory.create({
-      data: {
-        requestId: request.id,
-        fromStatus: null,
-        toStatus: RequestStatus.SUBMITTED,
-        changedById: actor.id,
-        actorRole: actor.role,
-        remarks: 'Disposal request submitted by citizen.',
-      },
-      include: {
-        changedBy: {
-          select: {
-            id: true,
-            role: true,
-            profile: { select: { fullName: true } },
-          },
-        },
-      },
-    });
-
-    await tx.notification.create({
-      data: {
-        userId: partner.userId,
-        requestId: request.id,
-        title: `New Disposal Request (${requestNumber})`,
-        message: `A citizen submitted a ${input.collectionMode.toLowerCase()} request for "${item.itemName}".`,
-        type: NotificationType.REQUEST_UPDATE,
-      },
-    });
-
-    return {
-      ...request,
-      statusHistory: [history],
-    };
+  const acceptedCategory = await db.partner.findFirst({
+    where: {
+      id: partner.id,
+      partnerCategories: { some: { categoryId: item.categoryId } },
+    },
+    select: { id: true },
   });
 
-  return hydrateRequest(created, storageOps);
+  if (!acceptedCategory) {
+    throw new AppError(
+      422,
+      'CATEGORY_NOT_ACCEPTED',
+      'Selected partner does not accept this e-waste category.',
+    );
+  }
+
+  const createdId = await db.$transaction(
+    async (tx) => {
+      const existingActive = await tx.ewasteRequest.findFirst({
+        where: {
+          itemId: input.itemId,
+          status: { in: [...ACTIVE_REQUEST_STATUSES] },
+        },
+        select: { id: true, requestNumber: true },
+      });
+
+      if (existingActive) {
+        throw new AppError(
+          409,
+          'ACTIVE_REQUEST_EXISTS',
+          `Item already has an active disposal request (${existingActive.requestNumber}).`,
+        );
+      }
+
+      const requestNumber = generateRequestNumber();
+      const preferredDate = new Date(`${input.preferredDate}T00:00:00.000Z`);
+
+      const request = await tx.ewasteRequest.create({
+        data: {
+          requestNumber,
+          userId: actor.id,
+          itemId: item.id,
+          partnerId: partner.id,
+          collectionMode: input.collectionMode,
+          preferredDate,
+          pickupAddress: input.pickupAddress?.trim() || null,
+          latitude: input.latitude ?? null,
+          longitude: input.longitude ?? null,
+          userNotes: input.userNotes?.trim() || null,
+          status: RequestStatus.SUBMITTED,
+        },
+        select: { id: true },
+      });
+
+      await tx.statusHistory.create({
+        data: {
+          requestId: request.id,
+          fromStatus: null,
+          toStatus: RequestStatus.SUBMITTED,
+          changedById: actor.id,
+          actorRole: actor.role,
+          remarks: 'Disposal request submitted by citizen.',
+        },
+      });
+
+      await tx.notification.create({
+        data: {
+          userId: partner.userId,
+          requestId: request.id,
+          title: `New Disposal Request (${requestNumber})`,
+          message: `A citizen submitted a ${input.collectionMode.toLowerCase()} request for "${item.itemName}".`,
+          type: NotificationType.REQUEST_UPDATE,
+        },
+      });
+
+      return request.id;
+    },
+    { maxWait: 10000, timeout: 15000 },
+  );
+
+  const hydrated = await db.ewasteRequest.findUniqueOrThrow({
+    where: { id: createdId },
+    include: requestInclude,
+  });
+
+  return hydrateRequest(hydrated, storageOps);
 }
 
 export async function listCitizenRequests(
@@ -360,77 +364,80 @@ export async function cancelDisposalRequest(
   db: PrismaClient = prisma,
   storageOps: StorageOps = {},
 ) {
-  const updated = await db.$transaction(async (tx) => {
-    const existing = await tx.ewasteRequest.findUnique({
-      where: { id: requestId },
-      include: {
-        partner: { select: { userId: true } },
-        pickupSchedule: { select: { id: true } },
-      },
-    });
-
-    if (!existing) {
-      throw new AppError(404, 'REQUEST_NOT_FOUND', 'Disposal request not found.');
-    }
-
-    if (actor.role === UserRole.CITIZEN && existing.userId !== actor.id) {
-      throw new AppError(403, 'FORBIDDEN', 'You can only cancel your own disposal requests.');
-    }
-
-    assertValidRequestTransition({
-      fromStatus: existing.status,
-      toStatus: RequestStatus.CANCELLED,
-      actorRole: actor.role,
-      collectionMode: existing.collectionMode,
-    });
-
-    const reasonText = input.reason?.trim() || 'Cancelled by citizen.';
-
-    await tx.ewasteRequest.update({
-      where: { id: requestId },
-      data: {
-        status: RequestStatus.CANCELLED,
-        cancellationReason: reasonText,
-      },
-    });
-
-    if (existing.pickupSchedule) {
-      await tx.pickupSchedule.update({
-        where: { id: existing.pickupSchedule.id },
-        data: { status: ScheduleStatus.CANCELLED },
+  await db.$transaction(
+    async (tx) => {
+      const existing = await tx.ewasteRequest.findUnique({
+        where: { id: requestId },
+        include: {
+          partner: { select: { userId: true } },
+          pickupSchedule: { select: { id: true } },
+        },
       });
-    }
 
-    await tx.statusHistory.create({
-      data: {
-        requestId: existing.id,
+      if (!existing) {
+        throw new AppError(404, 'REQUEST_NOT_FOUND', 'Disposal request not found.');
+      }
+
+      if (actor.role === UserRole.CITIZEN && existing.userId !== actor.id) {
+        throw new AppError(403, 'FORBIDDEN', 'You can only cancel your own disposal requests.');
+      }
+
+      assertValidRequestTransition({
         fromStatus: existing.status,
         toStatus: RequestStatus.CANCELLED,
-        changedById: actor.id,
         actorRole: actor.role,
-        remarks: reasonText,
-      },
-    });
+        collectionMode: existing.collectionMode,
+      });
 
-    const notifyUserId =
-      actor.role === UserRole.ADMIN && existing.userId !== actor.id
-        ? existing.userId
-        : existing.partner.userId;
+      const reasonText = input.reason?.trim() || 'Cancelled by citizen.';
 
-    await tx.notification.create({
-      data: {
-        userId: notifyUserId,
-        requestId: existing.id,
-        title: `Request Cancelled (${existing.requestNumber})`,
-        message: `Disposal request ${existing.requestNumber} was cancelled. Reason: ${reasonText}`,
-        type: NotificationType.REQUEST_UPDATE,
-      },
-    });
+      await tx.ewasteRequest.update({
+        where: { id: requestId },
+        data: {
+          status: RequestStatus.CANCELLED,
+          cancellationReason: reasonText,
+        },
+      });
 
-    return tx.ewasteRequest.findUniqueOrThrow({
-      where: { id: requestId },
-      include: requestInclude,
-    });
+      if (existing.pickupSchedule) {
+        await tx.pickupSchedule.update({
+          where: { id: existing.pickupSchedule.id },
+          data: { status: ScheduleStatus.CANCELLED },
+        });
+      }
+
+      await tx.statusHistory.create({
+        data: {
+          requestId: existing.id,
+          fromStatus: existing.status,
+          toStatus: RequestStatus.CANCELLED,
+          changedById: actor.id,
+          actorRole: actor.role,
+          remarks: reasonText,
+        },
+      });
+
+      const notifyUserId =
+        actor.role === UserRole.ADMIN && existing.userId !== actor.id
+          ? existing.userId
+          : existing.partner.userId;
+
+      await tx.notification.create({
+        data: {
+          userId: notifyUserId,
+          requestId: existing.id,
+          title: `Request Cancelled (${existing.requestNumber})`,
+          message: `Disposal request ${existing.requestNumber} was cancelled. Reason: ${reasonText}`,
+          type: NotificationType.REQUEST_UPDATE,
+        },
+      });
+    },
+    { maxWait: 10000, timeout: 15000 },
+  );
+
+  const updated = await db.ewasteRequest.findUniqueOrThrow({
+    where: { id: requestId },
+    include: requestInclude,
   });
 
   return hydrateRequest(updated, storageOps);

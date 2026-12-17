@@ -161,9 +161,23 @@ export async function updateAdminUserStatus(
     throw new AppError(404, 'USER_NOT_FOUND', 'User account not found.');
   }
 
-  const user = await db.user.update({
+  await db.$transaction(
+    async (tx) => {
+      await tx.partner.updateMany({
+        where: { userId: targetUserId },
+        data: { isActive: input.isActive },
+      });
+
+      await tx.user.update({
+        where: { id: targetUserId },
+        data: { isActive: input.isActive },
+      });
+    },
+    { maxWait: 10000, timeout: 15000 },
+  );
+
+  const user = await db.user.findUniqueOrThrow({
     where: { id: targetUserId },
-    data: { isActive: input.isActive },
     select: {
       id: true,
       email: true,
@@ -375,76 +389,81 @@ export async function provisionRecyclerAccount(
     input.initialVerificationStatus === VerificationStatus.VERIFIED ? new Date() : null;
 
   try {
-    const partner = await db.$transaction(async (tx) => {
-      await tx.user.create({
-        data: {
-          id: createdAuth.id,
-          email: normalizedEmail,
-          role: UserRole.RECYCLER,
-          isActive: true,
-          isDemo: false,
-        },
-      });
+    const createdPartnerId = await db.$transaction(
+      async (tx) => {
+        await tx.user.create({
+          data: {
+            id: createdAuth.id,
+            email: normalizedEmail,
+            role: UserRole.RECYCLER,
+            isActive: true,
+            isDemo: false,
+          },
+        });
 
-      await tx.profile.create({
-        data: {
+        await tx.profile.create({
+          data: {
+            userId: createdAuth.id,
+            fullName: input.fullName.trim(),
+            phone: input.phone.trim(),
+            addressLine: input.address.trim(),
+            city: input.city.trim(),
+            state: input.state.trim(),
+            postalCode: input.postalCode.trim(),
+            latitude: input.latitude ?? null,
+            longitude: input.longitude ?? null,
+          },
+        });
+
+        const createdPartner = await tx.partner.create({
+          data: {
+            userId: createdAuth.id,
+            organizationName: input.organizationName.trim(),
+            registrationNumber: input.registrationNumber?.trim() || null,
+            email: normalizedEmail,
+            phone: input.phone.trim(),
+            address: input.address.trim(),
+            city: input.city.trim(),
+            state: input.state.trim(),
+            postalCode: input.postalCode.trim(),
+            latitude: input.latitude ?? null,
+            longitude: input.longitude ?? null,
+            serviceAreas: normalizedAreas,
+            supportsPickup: input.supportsPickup,
+            supportsDropoff: input.supportsDropoff,
+            operatingHours: input.operatingHours?.trim() || null,
+            verificationStatus: input.initialVerificationStatus,
+            verificationRemarks: input.verificationRemarks?.trim() || null,
+            verifiedAt: verifiedNow,
+            verifiedById: verifiedNow ? actor.id : null,
+            isDemo: false,
+            isActive: true,
+          },
+        });
+
+        await tx.partnerCategory.createMany({
+          data: uniqueCategoryIds.map((categoryId) => ({
+            partnerId: createdPartner.id,
+            categoryId,
+          })),
+        });
+
+        await createDeduplicatedNotification(tx, {
           userId: createdAuth.id,
-          fullName: input.fullName.trim(),
-          phone: input.phone.trim(),
-          addressLine: input.address.trim(),
-          city: input.city.trim(),
-          state: input.state.trim(),
-          postalCode: input.postalCode.trim(),
-          latitude: input.latitude ?? null,
-          longitude: input.longitude ?? null,
-        },
-      });
+          requestId: null,
+          title: 'Partner Account Provisioned',
+          message: `Your recycler account for ${input.organizationName.trim()} is active with status ${input.initialVerificationStatus}.`,
+          type: NotificationType.PARTNER_VERIFICATION,
+        });
 
-      const createdPartner = await tx.partner.create({
-        data: {
-          userId: createdAuth.id,
-          organizationName: input.organizationName.trim(),
-          registrationNumber: input.registrationNumber?.trim() || null,
-          email: normalizedEmail,
-          phone: input.phone.trim(),
-          address: input.address.trim(),
-          city: input.city.trim(),
-          state: input.state.trim(),
-          postalCode: input.postalCode.trim(),
-          latitude: input.latitude ?? null,
-          longitude: input.longitude ?? null,
-          serviceAreas: normalizedAreas,
-          supportsPickup: input.supportsPickup,
-          supportsDropoff: input.supportsDropoff,
-          operatingHours: input.operatingHours?.trim() || null,
-          verificationStatus: input.initialVerificationStatus,
-          verificationRemarks: input.verificationRemarks?.trim() || null,
-          verifiedAt: verifiedNow,
-          verifiedById: verifiedNow ? actor.id : null,
-          isDemo: false,
-          isActive: true,
-        },
-      });
+        return createdPartner.id;
+      },
+      { maxWait: 10000, timeout: 20000 },
+    );
 
-      await tx.partnerCategory.createMany({
-        data: uniqueCategoryIds.map((categoryId) => ({
-          partnerId: createdPartner.id,
-          categoryId,
-        })),
-      });
-
-      await createDeduplicatedNotification(tx, {
-        userId: createdAuth.id,
-        requestId: null,
-        title: 'Partner Account Provisioned',
-        message: `Your recycler account for ${input.organizationName.trim()} is active with status ${input.initialVerificationStatus}.`,
-        type: NotificationType.PARTNER_VERIFICATION,
-      });
-
-      return tx.partner.findUniqueOrThrow({
-        where: { id: createdPartner.id },
-        include: adminPartnerInclude,
-      });
+    const partner = await db.partner.findUniqueOrThrow({
+      where: { id: createdPartnerId },
+      include: adminPartnerInclude,
     });
 
     return {
@@ -480,31 +499,34 @@ export async function verifyAdminPartner(
   const remarks = input.verificationRemarks?.trim() || null;
   const isVerified = input.verificationStatus === VerificationStatus.VERIFIED;
 
-  const updatedPartner = await db.$transaction(async (tx) => {
-    await tx.partner.update({
-      where: { id: existing.id },
-      data: {
-        verificationStatus: input.verificationStatus,
-        verificationRemarks: remarks,
-        verifiedAt: isVerified ? new Date() : null,
-        verifiedById: actor.id,
-      },
-    });
+  await db.$transaction(
+    async (tx) => {
+      await tx.partner.update({
+        where: { id: existing.id },
+        data: {
+          verificationStatus: input.verificationStatus,
+          verificationRemarks: remarks,
+          verifiedAt: isVerified ? new Date() : null,
+          verifiedById: actor.id,
+        },
+      });
 
-    await createDeduplicatedNotification(tx, {
-      userId: existing.userId,
-      requestId: null,
-      title: `Partner Verification: ${input.verificationStatus}`,
-      message: remarks
-        ? `${existing.organizationName} verification status updated to ${input.verificationStatus}. Remarks: ${remarks}`
-        : `${existing.organizationName} verification status updated to ${input.verificationStatus}.`,
-      type: NotificationType.PARTNER_VERIFICATION,
-    });
+      await createDeduplicatedNotification(tx, {
+        userId: existing.userId,
+        requestId: null,
+        title: `Partner Verification: ${input.verificationStatus}`,
+        message: remarks
+          ? `${existing.organizationName} verification status updated to ${input.verificationStatus}. Remarks: ${remarks}`
+          : `${existing.organizationName} verification status updated to ${input.verificationStatus}.`,
+        type: NotificationType.PARTNER_VERIFICATION,
+      });
+    },
+    { maxWait: 10000, timeout: 15000 },
+  );
 
-    return tx.partner.findUniqueOrThrow({
-      where: { id: existing.id },
-      include: adminPartnerInclude,
-    });
+  const updatedPartner = await db.partner.findUniqueOrThrow({
+    where: { id: existing.id },
+    include: adminPartnerInclude,
   });
 
   return {

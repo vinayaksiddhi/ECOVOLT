@@ -395,7 +395,9 @@ export async function cancelDisposalRequest(
         collectionMode: existing.collectionMode,
       });
 
-      const reasonText = input.reason?.trim() || 'Cancelled by citizen.';
+      const reasonText =
+        input.reason?.trim() ||
+        (actor.role === UserRole.ADMIN ? 'Cancelled by administrator.' : 'Cancelled by citizen.');
 
       await tx.ewasteRequest.update({
         where: { id: requestId },
@@ -423,22 +425,24 @@ export async function cancelDisposalRequest(
         },
       });
 
-      const notifyUserId =
-        actor.role === UserRole.ADMIN && existing.userId !== actor.id
-          ? existing.userId
-          : existing.partner.userId;
-
       const cancelNotification = buildLifecycleNotificationContent({
         status: RequestStatus.CANCELLED,
         requestNumber: existing.requestNumber,
         cancellationReason: reasonText,
       });
 
-      await createDeduplicatedNotification(tx, {
-        userId: notifyUserId,
-        requestId: existing.id,
-        ...cancelNotification,
-      });
+      const recipientIds = new Set<string>([existing.partner.userId]);
+      if (actor.role === UserRole.ADMIN && existing.userId !== actor.id) {
+        recipientIds.add(existing.userId);
+      }
+
+      for (const recipientId of recipientIds) {
+        await createDeduplicatedNotification(tx, {
+          userId: recipientId,
+          requestId: existing.id,
+          ...cancelNotification,
+        });
+      }
     },
     { maxWait: 10000, timeout: 15000 },
   );

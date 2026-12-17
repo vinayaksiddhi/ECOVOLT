@@ -282,51 +282,54 @@ export async function updateRecyclerProfile(
     ? [...new Set(input.serviceAreas.map((area) => area.trim()).filter(Boolean))]
     : undefined;
 
-  const updated = await db.$transaction(async (tx) => {
-    await tx.partner.update({
-      where: { id: existing.id },
-      data: {
-        organizationName: input.organizationName.trim(),
-        registrationNumber:
-          input.registrationNumber !== undefined
-            ? input.registrationNumber?.trim() || null
-            : existing.registrationNumber,
-        email: input.email.trim(),
-        phone: input.phone.trim(),
-        address: input.address.trim(),
-        city: input.city.trim(),
-        state: input.state.trim(),
-        postalCode: input.postalCode.trim(),
-        latitude: input.latitude !== undefined ? input.latitude : existing.latitude,
-        longitude: input.longitude !== undefined ? input.longitude : existing.longitude,
-        ...(normalizedServiceAreas !== undefined
-          ? { serviceAreas: normalizedServiceAreas }
-          : {}),
-        supportsPickup: input.supportsPickup,
-        supportsDropoff: input.supportsDropoff,
-        operatingHours:
-          input.operatingHours !== undefined
-            ? input.operatingHours?.trim() || null
-            : existing.operatingHours,
-      },
-    });
-
-    if (uniqueCategoryIds) {
-      await tx.partnerCategory.deleteMany({
-        where: { partnerId: existing.id },
+  await db.$transaction(
+    async (tx) => {
+      await tx.partner.update({
+        where: { id: existing.id },
+        data: {
+          organizationName: input.organizationName.trim(),
+          registrationNumber:
+            input.registrationNumber !== undefined
+              ? input.registrationNumber?.trim() || null
+              : existing.registrationNumber,
+          email: input.email.trim(),
+          phone: input.phone.trim(),
+          address: input.address.trim(),
+          city: input.city.trim(),
+          state: input.state.trim(),
+          postalCode: input.postalCode.trim(),
+          latitude: input.latitude !== undefined ? input.latitude : existing.latitude,
+          longitude: input.longitude !== undefined ? input.longitude : existing.longitude,
+          ...(normalizedServiceAreas !== undefined
+            ? { serviceAreas: normalizedServiceAreas }
+            : {}),
+          supportsPickup: input.supportsPickup,
+          supportsDropoff: input.supportsDropoff,
+          operatingHours:
+            input.operatingHours !== undefined
+              ? input.operatingHours?.trim() || null
+              : existing.operatingHours,
+        },
       });
-      await tx.partnerCategory.createMany({
-        data: uniqueCategoryIds.map((categoryId) => ({
-          partnerId: existing.id,
-          categoryId,
-        })),
-      });
-    }
 
-    return tx.partner.findUniqueOrThrow({
-      where: { id: existing.id },
-      include: partnerInclude,
-    });
+      if (uniqueCategoryIds) {
+        await tx.partnerCategory.deleteMany({
+          where: { partnerId: existing.id },
+        });
+        await tx.partnerCategory.createMany({
+          data: uniqueCategoryIds.map((categoryId) => ({
+            partnerId: existing.id,
+            categoryId,
+          })),
+        });
+      }
+    },
+    { maxWait: 10000, timeout: 15000 },
+  );
+
+  const updated = await db.partner.findUniqueOrThrow({
+    where: { id: existing.id },
+    include: partnerInclude,
   });
 
   return serializePartnerProfile(updated);

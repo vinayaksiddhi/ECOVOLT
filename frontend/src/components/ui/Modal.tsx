@@ -37,7 +37,12 @@ export function Modal({
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className={cn('w-full rounded-xl border border-surface-border bg-white p-6 shadow-xl', widthClass)}>
+      <div
+        className={cn(
+          'max-h-[90vh] w-full overflow-y-auto rounded-xl border border-surface-border bg-white p-4 shadow-xl sm:p-6',
+          widthClass,
+        )}
+      >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <h2 id="modal-title" className="text-lg font-semibold text-charcoal-900">

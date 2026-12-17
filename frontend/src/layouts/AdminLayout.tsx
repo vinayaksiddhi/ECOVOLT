@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   Building2,
   ClipboardList,
   FileCheck2,
@@ -20,6 +21,7 @@ const adminNavItems: PortalNavItem[] = [
   { to: '/admin/requests', label: 'Request Management', icon: <ClipboardList className="h-4 w-4" /> },
   { to: '/admin/disposal-records', label: 'Disposal Records', icon: <FileCheck2 className="h-4 w-4" /> },
   { to: '/admin/analytics', label: 'Analytics & Reports', icon: <BarChart3 className="h-4 w-4" /> },
+  { to: '/admin/notifications', label: 'Notifications', icon: <Bell className="h-4 w-4" /> },
   { to: '/admin/settings', label: 'System Settings', icon: <Settings className="h-4 w-4" /> },
 ];
 

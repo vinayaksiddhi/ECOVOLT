@@ -145,19 +145,21 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-surface-border bg-white px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-surface-border bg-white px-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
-              className="rounded-lg p-2 text-charcoal-700 hover:bg-surface-muted lg:hidden"
+              className="shrink-0 rounded-lg p-2 text-charcoal-700 hover:bg-surface-muted lg:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-base font-semibold text-charcoal-900">{portalTitle}</h1>
+            <h1 className="truncate text-sm font-semibold text-charcoal-900 sm:text-base">
+              {portalTitle}
+            </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {notificationsPath && (
               <Link
                 to={notificationsPath}
@@ -166,7 +168,7 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
                     ? `Notifications (${unreadBadge} unread)`
                     : 'Notifications'
                 }
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-surface-border bg-white text-charcoal-700 transition-colors hover:bg-surface-muted hover:text-forest-900"
+                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-surface-border bg-white text-charcoal-700 transition-colors hover:bg-surface-muted hover:text-forest-900"
               >
                 <Bell className="h-4 w-4" />
                 {unreadBadge && (
@@ -176,8 +178,10 @@ export function PortalShell({ portalTitle, roleLabel, roleTone, navItems }: Port
                 )}
               </Link>
             )}
-            <span className="hidden text-xs text-charcoal-500 sm:inline">{user?.email}</span>
-            <Badge tone={roleTone}>{roleLabel}</Badge>
+            <span className="hidden text-xs text-charcoal-500 md:inline">{user?.email}</span>
+            <Badge tone={roleTone} className="shrink-0">
+              {roleLabel}
+            </Badge>
           </div>
         </header>
 

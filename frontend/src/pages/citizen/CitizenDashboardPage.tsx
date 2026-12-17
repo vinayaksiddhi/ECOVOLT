@@ -44,7 +44,7 @@ export function CitizenDashboardPage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <Badge tone="forest">Citizen Portal</Badge>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-charcoal-900">
+            <h1 className="mt-2 break-words text-xl font-bold tracking-tight text-charcoal-900 sm:text-2xl">
               Welcome, {displayName}
             </h1>
             <p className="mt-1 text-sm text-charcoal-600">

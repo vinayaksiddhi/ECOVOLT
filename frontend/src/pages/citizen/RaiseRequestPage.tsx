@@ -363,6 +363,7 @@ export function RaiseRequestPage() {
       void queryClient.invalidateQueries({ queryKey: ['my-items'] });
       void queryClient.invalidateQueries({ queryKey: ['my-items-available'] });
       void queryClient.invalidateQueries({ queryKey: ['my-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['citizen-dashboard-requests'] });
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       showToast(`Disposal request ${requestRes.request.requestNumber} submitted.`, 'success');
     } catch (err) {

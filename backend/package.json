@@ -17,6 +17,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma studio",
+    "provision:admin": "tsx prisma/provisionAdmin.ts",
     "postinstall": "prisma generate"
   },
   "prisma": {

@@ -5,6 +5,10 @@ import { AppError } from '../../middleware/errorHandler';
 import { sensitiveRateLimiter } from '../../middleware/rateLimiter';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
 import {
+  provisionAdminSchema,
+  provisionSubsequentAdmin,
+} from './bootstrapAdmin';
+import {
   createAdminCategory,
   getAdminAnalytics,
   getAdminSystemStatus,
@@ -42,6 +46,7 @@ export interface AdminRouterDeps {
   listUsersFn?: typeof listAdminUsers;
   updateUserStatusFn?: typeof updateAdminUserStatus;
   listPartnersFn?: typeof listAdminPartners;
+  provisionAdminFn?: typeof provisionSubsequentAdmin;
   provisionRecyclerFn?: typeof provisionRecyclerAccount;
   verifyPartnerFn?: typeof verifyAdminPartner;
   listCategoriesFn?: typeof listAdminCategories;
@@ -59,6 +64,7 @@ export function createAdminRouter(deps: AdminRouterDeps = {}): Router {
   const listUsersFn = deps.listUsersFn ?? listAdminUsers;
   const updateUserStatusFn = deps.updateUserStatusFn ?? updateAdminUserStatus;
   const listPartnersFn = deps.listPartnersFn ?? listAdminPartners;
+  const provisionAdminFn = deps.provisionAdminFn ?? provisionSubsequentAdmin;
   const provisionRecyclerFn = deps.provisionRecyclerFn ?? provisionRecyclerAccount;
   const verifyPartnerFn = deps.verifyPartnerFn ?? verifyAdminPartner;
   const listCategoriesFn = deps.listCategoriesFn ?? listAdminCategories;
@@ -105,6 +111,20 @@ export function createAdminRouter(deps: AdminRouterDeps = {}): Router {
         const query = req.query as unknown as ListAdminPartnersQuery;
         const result = await listPartnersFn(query);
         res.json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/admins',
+    sensitiveRateLimiter,
+    validateBody(provisionAdminSchema),
+    async (req, res, next) => {
+      try {
+        const result = await provisionAdminFn(req.body);
+        res.status(201).json(result);
       } catch (err) {
         next(err);
       }

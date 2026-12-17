@@ -54,18 +54,30 @@ All live checks were executed against the compiled `backend/dist/server.js` conn
 
 ---
 
-## 4. Manual Browser Walkthrough Checklist (Pending Confirmed Browser Sessions)
+## 4. Google Chrome Verification & Manual Authenticated Walkthrough Checklist
 
-*Reason not yet executed automatically:* Automated browser DevTools could not connect to Chrome locally (`DevToolsActivePort` missing), and Supabase email confirmation (`Confirm email`) remains intentionally enabled.
+### Verified Live in Google Chrome (`http://localhost:5173` -> `http://localhost:4000`)
 
-Run the following walkthrough in a browser once `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:
+Executed via desktop Google Chrome (`Chrome 1440px` down to `360px` viewports) against the running Vite dev server (`http://localhost:5173`) and Express backend (`http://localhost:4000` connected to Supabase PostgreSQL):
 
-1. **Public & Auth Flow (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`):**
-   - [ ] Verify `/health` live status indicator on Landing page.
-   - [ ] Verify **Batteries & Power Banks** separate safe-handling notice on `/disposal-guide`.
-   - [ ] Verify Leaflet OpenStreetMap renders partners on `/recyclers` with distinct `Verified Partner` vs `Demo Partner` badges.
+- **Routes & Health:** `GET /health` returned `200 OK` (`database: "connected"`, `supabaseConfigured: true`); all 8 public/auth routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`) rendered with zero React page exceptions, zero console errors, and zero unexpected HTTP 4xx/5xx responses (fixed initial `/favicon.ico` 404 by adding `frontend/public/favicon.svg`).
+- **Live DB UI & Interactions Verified:**
+  - `/` (`360px` mobile drawer toggle verified).
+  - `/disposal-guide` (PostgreSQL categories loaded, **Batteries & Power Banks** separate pathway rendered, `Battery Pathway Only` filter toggle + `View Full Guide` detail dialog verified).
+  - `/recyclers` (PostgreSQL partners rendered with distinct `Verified Partner` / `Demo Partner` badges, OpenStreetMap + Leaflet markers rendered with `9` tiles loaded, `List` / `Map` / `Split` switching verified, and `View Details` modal verified).
+  - `/login` (empty-submit client validation + live Supabase invalid-credential error banner `"Invalid login credentials"` verified).
+  - Unauthenticated access to `/dashboard`, `/recycler`, and `/admin` redirected cleanly to `/login`.
+- **Responsive Viewports Verified (`overflowX: false` across all `20/20` checks):** `360px`, `390px`, `768px`, `1024px`, and `1440px` across `/`, `/disposal-guide`, `/recyclers`, and `/login`.
+
+### Pending Authenticated Browser Walkthrough (Requires Confirmed Supabase Sessions)
+
+*Reason not yet executed in Chrome:* Supabase email confirmation (`Confirm email`) remains intentionally enabled, so end-to-end authenticated UI interaction across `/dashboard/*`, `/recycler/*`, and `/admin/*` requires active signed-in browser sessions for `CITIZEN`, `RECYCLER`, and `ADMIN` accounts.
+
+Run the following walkthrough in Chrome once confirmed `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:
+
+1. **Registration & Citizen Login (`/register`, `/login`):**
    - [ ] Register a citizen on `/register`, confirm email via inbox link, and sign in via `/login` → confirm redirect to `/dashboard`.
-2. **Citizen Flow (`/dashboard/*`):**
+2. **Citizen Portal (`/dashboard/*`):**
    - [ ] Update profile on `/dashboard/profile` and verify persistence across browser refresh (`F5`).
    - [ ] Complete all 5 steps of `/dashboard/raise-request` including JPG/PNG upload and Leaflet click-to-pin, and confirm `ECY-...` reference appears.
    - [ ] Verify request appears on `/dashboard` and `/dashboard/requests`, open `/dashboard/requests/:id`, and test early cancellation (`Submit` new item -> `Cancel`).
@@ -74,8 +86,8 @@ Run the following walkthrough in a browser once `CITIZEN`, `RECYCLER`, and `ADMI
    - [ ] Provision a new `RECYCLER` account via `/admin/recyclers`, verify pending/verified toggle in `/admin/verification`, and inspect real DB charts on `/admin/analytics` and CSV export on `/admin/disposal-records`.
 4. **Recycler Operations (`/recycler/*`):**
    - [ ] Sign in as the provisioned `RECYCLER`, accept a Citizen request in `/recycler/incoming`, schedule pickup in `/recycler/accepted` / `/recycler/schedule`, confirm handover & disposal log in `/recycler/collection` / `/recycler/processing`, and confirm Citizen sees the `StatusHistory` timeline + unread notification badge update.
-5. **Responsive Viewport Check (`360px`, `390px`, `768px`, `1024px`, `1440px`):**
-   - [ ] Open Chrome DevTools Device Toolbar (`Ctrl+Shift+M`) at `360x800` and `768x1024` across each portal and confirm zero horizontal overflow, legible headers, and scrollable modals.
+5. **Authenticated Viewport Spot-Check (`360px`, `768px`, `1440px`):**
+   - [ ] Open Chrome DevTools Device Toolbar (`Ctrl+Shift+M`) inside authenticated `/dashboard`, `/recycler`, and `/admin` views and confirm sidebar drawer, tables, and modals remain clean without horizontal overflow.
 
 ---
 

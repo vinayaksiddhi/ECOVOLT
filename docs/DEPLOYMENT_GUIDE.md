@@ -63,24 +63,29 @@ Notes on seeding ([`backend/prisma/seed.ts`](../backend/prisma/seed.ts)):
 
 ---
 
-## 4. Provisioning the First Administrator Account
+## 4. Provisioning the Initial Administrator Account
 
-Public registration (`/register` → `POST /api/v1/auth/sync-profile`) strictly assigns `CITIZEN` and rejects role escalation. To provision an `ADMIN`:
+Public registration (`/register` → `POST /api/v1/auth/sync-profile`) strictly assigns `CITIZEN` and rejects role escalation. A one-time CLI bootstrap script (`backend/prisma/provisionAdmin.ts`) links the first confirmed Supabase Auth account to a PostgreSQL `ADMIN` record without bypassing email confirmation or hardcoding passwords.
 
-1. Create or register the administrator user in **Supabase Dashboard → Authentication → Users** (ensure email is confirmed) and copy its Auth UUID (`auth.users.id`).
-2. Run SQL in the **Supabase SQL Editor** (replacing `<UUID>` and `<ADMIN_EMAIL>`):
+### Step 4.1 — Create and Confirm the Admin Email in Supabase Auth
+1. Register the designated administrator email via `/register` (or create the user in **Supabase Dashboard → Authentication → Users** with email verification enabled) and **complete email confirmation** via the verification link sent to that inbox.
+2. Note that `provision:admin` verifies `email_confirmed_at` in Supabase Auth and **refuses** unconfirmed accounts (`EMAIL_NOT_CONFIRMED`).
 
-```sql
-INSERT INTO users (id, email, role, "isActive", "isDemo", "createdAt", "updatedAt")
-VALUES ('<UUID>', '<ADMIN_EMAIL>', 'ADMIN', true, false, NOW(), NOW())
-ON CONFLICT (id) DO UPDATE SET role = 'ADMIN', "isActive" = true, "updatedAt" = NOW();
+### Step 4.2 — Run the One-Time Bootstrap Script (`backend/`)
+From `backend/` (with `DATABASE_URL`, `SUPABASE_URL`, and server-only `SUPABASE_SERVICE_ROLE_KEY` configured in `backend/.env`):
 
-INSERT INTO profiles (id, "userId", "fullName", "createdAt", "updatedAt")
-VALUES (gen_random_uuid(), '<UUID>', 'Platform Administrator', NOW(), NOW())
-ON CONFLICT ("userId") DO NOTHING;
+```powershell
+cd backend
+npm.cmd run provision:admin -- --email <CONFIRMED_ADMIN_EMAIL> --name "Platform Administrator"
 ```
 
-3. Once logged in as `ADMIN`, use `/admin/recyclers` (**Provision New Recycler**) to create confirmed `RECYCLER` accounts and `/admin/verification` to verify partner organisations.
+- **One-Time Protection:** If any `ADMIN` row already exists in PostgreSQL, the script aborts (`INITIAL_ADMIN_ALREADY_EXISTS`). Seeded `isDemo` accounts and linked `RECYCLER` partner accounts are also blocked from promotion.
+- **Verification:** The command prints `{ "status": "PROVISIONED_INITIAL_ADMIN", "userId": "<UUID>", "email": "...", "role": "ADMIN", "isActive": true }`.
+
+### Step 4.3 — Subsequent Administrators & Recyclers
+1. Once the initial `ADMIN` signs in via `/login` -> `/admin`:
+   - Subsequent administrators can only be provisioned by an existing authenticated `ADMIN` via `POST /api/v1/admin/admins` (`{ "email", "fullName" }` for another email-confirmed Supabase Auth account).
+   - Authorised recyclers are provisioned via `/admin/recyclers` (`POST /api/v1/admin/recyclers`) and verified in `/admin/verification`.
 
 ---
 

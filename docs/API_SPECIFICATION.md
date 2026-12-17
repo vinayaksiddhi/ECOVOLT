@@ -259,6 +259,11 @@ All endpoints under `/api/v1/admin/*` require `ADMIN` role (`403 FORBIDDEN` othe
 ### `GET /api/v1/admin/users` & `PATCH /api/v1/admin/users/:id/status`
 - **Purpose:** List/filter users (`?role=&search=&isActive=&page=1&limit=20`) and toggle `isActive` (blocks self-deactivation with `400 SELF_DEACTIVATION_FORBIDDEN`).
 
+### `POST /api/v1/admin/admins`
+- **Purpose:** Provision a subsequent `ADMIN` user (strictly behind `ADMIN` RBAC; initial one-time bootstrap uses CLI script `npm.cmd run provision:admin`). Verifies target user already exists in Supabase Auth with a confirmed email (`EMAIL_NOT_CONFIRMED` / `PARTNER_USER_CONFLICT` / `DEMO_USER_FORBIDDEN` enforced) and links `User(role = ADMIN)` + `Profile` in PostgreSQL.
+- **Request Body:** `{ "email": "...", "fullName": "...", "phone"?, "city"?, "state"? }`
+- **201 Response:** `{ "user": { "id": "...", "email": "...", "role": "ADMIN", "isActive": true, "profile": { ... } } }`
+
 ### `POST /api/v1/admin/recyclers`
 - **Purpose:** Provision a new `RECYCLER` account (creates Supabase Auth user + `User` + `Profile` + `Partner` + `PartnerCategory` links + notification; rolls back auth user if DB fails).
 - **Request Body:** Partner details + initial recycler account email/temporary password/name + `categoryIds` + `initialVerificationStatus`.

@@ -11,7 +11,7 @@ This document records the exact verification status across automated checks, liv
 
 | Scope | Command / File | Verified Result |
 | :--- | :--- | :--- |
-| Backend Test Suite | `cd backend && npm.cmd test` | **29/29 tests passed** (0 failed, 0 skipped): Auth/RBAC (`4`), Categories (`2`), Partners (`2`), Uploads (`3`), Items (`1`), Lifecycle (`3`), Requests (`1`), Notifications (`2`), Recycler (`4`), Admin (`4`), Phase 6 Security & CORS/AppConfig (`3`) |
+| Backend Test Suite | `cd backend && npm.cmd test` | **33/33 tests passed** (0 failed, 0 skipped): Auth/RBAC (`4`), Admin Bootstrap & Subsequent Admin RBAC (`4`), Categories (`2`), Partners (`2`), Uploads (`3`), Items (`1`), Lifecycle (`3`), Requests (`1`), Notifications (`2`), Recycler (`4`), Admin (`4`), Phase 6 Security & CORS/AppConfig (`3`) |
 | Backend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint`, `tsc --noEmit`, 0 errors) |
 | Backend Production Build | `npm.cmd run build` | **Passed** (`tsc -p tsconfig.json` compiles cleanly to `backend/dist/`) |
 | Frontend Test Suite | `cd frontend && npm.cmd test` | **23/23 tests passed** (0 failed, 0 skipped): API client, disposal/partners helpers, wizard schemas, request stats & timeline utils, notification helpers, profile/settings validation, recycler portal workflows, and admin schemas/CSV sanitization/API error handling |
@@ -84,17 +84,25 @@ Live inspection of Supabase Auth & PostgreSQL confirmed:
 | Backend & Frontend Automated Pipelines | **PASS** | Backend (`29/29` tests, `lint`, `typecheck`, `build`) & Frontend (`23/23` tests, `lint`, `typecheck`, `build`) passed after final edits |
 | Cross-Portal Lifecycle (Live PostgreSQL / Service) | **PASS** | `verify_phase6_e2e.mjs` executed full 14-step roundtrip against Supabase PostgreSQL (`COMPLETED`, `8` `StatusHistory`, `7` `Notification`, `DisposalRecord` `SAFELY_DISPOSED`, cross-user/partner `403`, unverified partner `422`, phone masking, admin analytics `+1`, cleanup) |
 | Citizen Portal Chrome E2E (`/dashboard/*`) | **BLOCKED** | Confirmed `CITIZEN` account password unavailable to automation (`Confirm email` stays enabled); Citizen API & UI helper unit tests **PASS** |
-| Admin Portal Chrome E2E (`/admin/*`) | **BLOCKED** | `0` `ADMIN` accounts exist in Supabase Auth / PostgreSQL; Admin API & RBAC unit/live DB verification **PASS** |
+| Admin Portal Chrome E2E (`/admin/*`) | **BLOCKED** | `0` `ADMIN` accounts exist yet in Supabase Auth / PostgreSQL (`provision:admin` bootstrap mechanism & `POST /api/v1/admin/admins` implemented and unit-tested `33/33`; requires confirming an Admin email address first so email confirmation is never bypassed) |
 | Recycler Portal Chrome E2E (`/recycler/*`) | **BLOCKED** | `0` confirmed login-enabled `RECYCLER` accounts exist; Recycler API & lifecycle unit/live DB verification **PASS** |
 | Full Cross-Portal Workflow in Chrome UI | **BLOCKED** | Requires active interactive Chrome logins across `CITIZEN`, `ADMIN`, and `RECYCLER` accounts |
 | Authenticated Mobile/Tablet Overflow Audit (Chrome) | **NOT TESTED** | Pending active signed-in browser sessions inside `/dashboard/*`, `/recycler/*`, and `/admin/*` |
 
 #### Safe Test-Account Setup Procedure (Zero Security Bypass)
 
-To run the authenticated Chrome walkthrough interactively while keeping `Confirm email` and backend RBAC active:
+To provision the initial Admin and run the authenticated Chrome walkthrough interactively while keeping `Confirm email` and backend RBAC active:
 
 1. **Citizen Account:** Sign in using your confirmed Citizen account on `http://localhost:5173/login` (or register another Citizen via `/register` and click the verification link in its email inbox).
-2. **Administrator Account:** Register or create a user in Supabase Auth, verify its email via inbox confirmation, and promote it in **Supabase SQL Editor** using the documented SQL snippet in Section 4 of [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) (`role = 'ADMIN'`).
+2. **Initial Administrator Account (One-Time CLI Bootstrap):**
+   - Register the designated admin email via `/register` (or create it in Supabase Auth) and **confirm the verification email** sent to that inbox.
+   - Run the one-time server bootstrap command inside `backend/`:
+     ```powershell
+     cd backend
+     npm.cmd run provision:admin -- --email <CONFIRMED_ADMIN_EMAIL> --name "Platform Administrator"
+     ```
+   - The script enforces `email_confirmed_at` in Supabase Auth and locks automatically (`INITIAL_ADMIN_ALREADY_EXISTS`) once the first `ADMIN` exists.
+   - Subsequent administrators can only be added by an existing signed-in `ADMIN` via `POST /api/v1/admin/admins`.
 3. **Recycler Account:** Sign in as `ADMIN` at `http://localhost:5173/login` -> navigate to `/admin/recyclers` -> fill **Provision New Recycler** (creating a Supabase Auth user + linked `Partner`) and confirm/approve it in `/admin/verification`.
 
 Run the following walkthrough in Chrome once confirmed `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:

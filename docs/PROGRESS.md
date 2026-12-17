@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 6 Complete (Automated + Live DB Audit Passed; Browser Walkthrough Gated by Session Confirmation) – Ready for Phase 7
+**Active Phase:** Phase 7 Complete – Production Ready (Pending External Cloud Hosting Setup & Manual Confirmed-Session Browser Walkthrough)
 
 ---
 
@@ -48,10 +48,13 @@
   - **Integration & Transaction Reliability Fixes:** Synchronized `Partner.isActive` atomically inside `updateAdminUserStatus` when an admin activates/deactivates a `RECYCLER` account (`backend/src/modules/admin/admin.service.ts`), ensured Admin request cancellations record actor-accurate remarks and notify **both** Citizen and Recycler (`backend/src/modules/requests/requests.service.ts`), added `{ maxWait: 10000, timeout: 15000/20000 }` with post-transaction hydration across `admin.service.ts`, `auth.service.ts`, and `recycler.service.ts` to prevent `P2028` remote TLS pooler timeouts, and added `citizen-dashboard-requests` query invalidation on request submission (`RaiseRequestPage.tsx`).
   - **Responsive UI Fixes (`360px`–`1440px`):** Added mobile header truncation & wrapping protection (`PortalShell.tsx`), viewport-safe modal scrolling (`Modal.tsx`), long display-name word-wrapping (`CitizenDashboardPage.tsx`), and `Notifications` link parity in `AdminLayout.tsx`.
   - **Security & Cross-Portal E2E Suite:** Added `backend/tests/e2ePhase6.test.ts` (Helmet headers, CORS policy, disabled-account `403 ACCOUNT_DISABLED`, recycler-partner deactivation cascade, dual Admin cancellation notifications) and executed the live PostgreSQL + HTTP 14-step E2E workflow (`verify_phase6_e2e.mjs` -> `task-1426`) verifying battery category safety, foreign image rejection (`403`), unverified partner block (`422`), cross-citizen & cross-partner `403`, citizen phone masking prior to `ACCEPTED`, full 8-event `StatusHistory` + `DisposalRecord`, citizen notifications, and live Admin analytics/records parity with full temp-data cleanup.
+- [x] **Phase 7 – Production Readiness, Deployment & Final Verification (Completed):**
+  - Hardened backend production config: `app.set('trust proxy', 1)` for rate limiting behind cloud proxies, normalized comma-separated `FRONTEND_URL` CORS allowlist (`parseAllowedFrontendOrigins`), `postinstall` & `prisma:deploy` scripts in `backend/package.json`, and updated `/api/v1` phase status.
+  - Added SPA rewrite configs for Vercel (`frontend/vercel.json`) and Netlify (`frontend/public/_redirects`), trailing-slash normalization in `frontend/src/lib/api.ts`, and `manualChunks` splitting in `frontend/vite.config.ts` (eliminating >500 kB chunk warnings).
+  - Created `docs/DEPLOYMENT_GUIDE.md` and `docs/FINAL_VERIFICATION.md`, and updated `README.md` and `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## In Progress / Pending Tasks
-- [ ] **Manual Browser E2E Walkthrough (Confirmed Sessions):** Run interactive browser E2E once confirmed `CITIZEN`, provisioned `RECYCLER`, and `ADMIN` Supabase sessions are signed in via Chrome.
-- [ ] **Phase 7:** Production build verification, deployment guide & final documentation.
+- [ ] **External Hosting & Browser E2E Walkthrough:** Configure cloud deployment hosts (Vercel/Netlify + Render/Railway + Supabase Redirect URLs) and run the manual browser walkthrough (`docs/FINAL_VERIFICATION.md`) with confirmed Citizen, Recycler, and Admin sessions.
 
 ## Blockers / Notes
 - **Supabase Email Confirmation:** Live Supabase Auth registration (`signUp`) succeeded and created an auth user, returning `session: null` (`EMAIL_CONFIRMATION_REQUIRED`) because email confirmation is enabled on the Supabase project. Post-confirmation login and JWT verification on `/auth/sync-profile` and `/auth/me` are verified via automated tests (`backend/tests/auth.test.ts`) and will be tested live once a confirmed user signs in.
@@ -126,3 +129,7 @@
   - `frontend`: `npm.cmd test` (`23/23` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
   - Live Phase 6 14-step PostgreSQL + HTTP audit (`node dist/server.js`): verified `GET /health` (`database: connected`), Helmet/CORS headers, `401` auth guard, `403` foreign image path, `422` unverified partner block, `403` cross-citizen & cross-partner isolation, citizen phone masking prior to `ACCEPTED`, full `SUBMITTED -> COMPLETED` lifecycle (`8` `StatusHistory` events, `DisposalRecord` `SAFELY_DISPOSED`, `7` notifications), Admin `requests`/`disposal-records`/`analytics` real DB parity (`+1` request, `+1` completion), and `RECYCLER` deactivation cascading `Partner.isActive = false` with full cleanup.
   - External E2E limits: live headless Chrome walkthrough did not connect (`DevToolsActivePort` ENOENT), and interactive browser portal flows require confirmed `CITIZEN` / `RECYCLER` / `ADMIN` Supabase login sessions.
+- **2026-12-17 (Phase 7 – Production Readiness & Final Verification):**
+  - `backend`: `npm.cmd test` (`29/29` passing including `parseAllowedFrontendOrigins`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - `frontend`: `npm.cmd test` (`23/23` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings; all chunks `< 410 kB`).
+  - Prisma checks: `npx.cmd prisma validate` passed; runtime pooler query confirmed migration `20261216191550_init` applied cleanly with `rolled_back_at: null` (`npx.cmd prisma migrate status` against IPv6 direct host `db.*.supabase.co:5432` hit `P1001` from local IPv4 network — session-pooler fallback documented in `docs/DEPLOYMENT_GUIDE.md`).

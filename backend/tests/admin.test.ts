@@ -350,6 +350,16 @@ function buildAdminMockDb(options: { failTransaction?: boolean } = {}) {
         users.find(
           (u) => (where.id && u.id === where.id) || (where.email && u.email === where.email),
         ) ?? null,
+      findUniqueOrThrow: async ({ where }: { where: { id?: string; email?: string } }) => {
+        const found = users.find(
+          (u) => (where.id && u.id === where.id) || (where.email && u.email === where.email),
+        );
+        if (!found) throw new Error('User not found');
+        return {
+          ...found,
+          partner: partners.find((p) => p.userId === found.id) ?? null,
+        };
+      },
       create: async ({ data }: { data: Record<string, unknown> }) => {
         if (options.failTransaction) throw new Error('Simulated DB failure');
         const created = {
@@ -486,6 +496,22 @@ function buildAdminMockDb(options: { failTransaction?: boolean } = {}) {
         const target = partners.find((p) => p.id === where.id)!;
         Object.assign(target, data, { updatedAt: new Date() });
         return target;
+      },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { userId?: string };
+        data: Record<string, unknown>;
+      }) => {
+        let count = 0;
+        for (const p of partners) {
+          if (!where.userId || p.userId === where.userId) {
+            Object.assign(p, data, { updatedAt: new Date() });
+            count += 1;
+          }
+        }
+        return { count };
       },
       groupBy: async () => {
         const counts = new Map<VerificationStatus, number>();
@@ -699,7 +725,7 @@ test('admin routes enforce strict ADMIN RBAC and block unauthenticated, citizen,
 });
 
 test('admin user management prevents self-deactivation and updates user active status', async () => {
-  const { db } = buildAdminMockDb();
+  const { db, partners } = buildAdminMockDb();
   const admin = makeAuthUser(adminId, UserRole.ADMIN);
 
   const list = await listAdminUsers({ page: 1, limit: 20, role: UserRole.CITIZEN }, db);
@@ -714,6 +740,9 @@ test('admin user management prevents self-deactivation and updates user active s
 
   const disabled = await updateAdminUserStatus(citizenId, admin, { isActive: false }, db);
   assert.equal(disabled.user.isActive, false);
+
+  await updateAdminUserStatus(recyclerUserId, admin, { isActive: false }, db);
+  assert.equal(partners.find((p) => p.userId === recyclerUserId)?.isActive, false);
 });
 
 test('admin recycler provisioning validates inputs, rolls back auth on DB error, and creates verified partner', async () => {

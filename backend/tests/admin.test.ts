@@ -745,7 +745,7 @@ test('admin user management prevents self-deactivation and updates user active s
   assert.equal(partners.find((p) => p.userId === recyclerUserId)?.isActive, false);
 });
 
-test('admin recycler provisioning validates inputs, rolls back auth on DB error, and creates verified partner', async () => {
+test('admin recycler provisioning validates inputs, rolls back auth invite on DB error, and creates PENDING partner', async () => {
   const admin = makeAuthUser(adminId, UserRole.ADMIN);
   const { db: failingDb } = buildAdminMockDb({ failTransaction: true });
 
@@ -756,7 +756,6 @@ test('admin recycler provisioning validates inputs, rolls back auth on DB error,
         admin,
         {
           email: 'newpartner@ecycle.test',
-          temporaryPassword: 'TempPassword123!',
           fullName: 'New Partner Lead',
           organizationName: 'New Eco Hub',
           phone: '+919900112233',
@@ -768,11 +767,16 @@ test('admin recycler provisioning validates inputs, rolls back auth on DB error,
           supportsPickup: true,
           supportsDropoff: true,
           categoryIds: [laptopCatId],
-          initialVerificationStatus: VerificationStatus.VERIFIED,
         },
         failingDb,
         {
-          createAuthUser: async () => ({ id: 'temp-auth-uuid', email: 'newpartner@ecycle.test' }),
+          findAuthUserByEmail: async () => null,
+          inviteAuthUser: async () => ({
+            id: 'temp-auth-uuid',
+            email: 'newpartner@ecycle.test',
+            emailConfirmed: false,
+            invitedAt: new Date().toISOString(),
+          }),
           deleteAuthUser: async (uid) => {
             deletedAuthIds.push(uid);
           },
@@ -788,7 +792,6 @@ test('admin recycler provisioning validates inputs, rolls back auth on DB error,
         admin,
         {
           email: 'badcat@ecycle.test',
-          temporaryPassword: 'TempPassword123!',
           fullName: 'Bad Cat',
           organizationName: 'Bad Cat Hub',
           phone: '+919900112233',
@@ -800,9 +803,11 @@ test('admin recycler provisioning validates inputs, rolls back auth on DB error,
           supportsPickup: true,
           supportsDropoff: false,
           categoryIds: [missingCatId],
-          initialVerificationStatus: VerificationStatus.PENDING,
         },
         db,
+        {
+          findAuthUserByEmail: async () => null,
+        },
       ),
     (err: unknown) => (err as { code?: string }).code === 'INVALID_CATEGORY',
   );
@@ -811,7 +816,6 @@ test('admin recycler provisioning validates inputs, rolls back auth on DB error,
     admin,
     {
       email: 'provisioned@ecycle.test',
-      temporaryPassword: 'TempPassword123!',
       fullName: 'Provisioned Coordinator',
       organizationName: 'Yelahanka CleanTech',
       registrationNumber: 'KSPCB-BLR-99',
@@ -824,20 +828,25 @@ test('admin recycler provisioning validates inputs, rolls back auth on DB error,
       supportsPickup: true,
       supportsDropoff: true,
       categoryIds: [laptopCatId, batteryCatId],
-      initialVerificationStatus: VerificationStatus.VERIFIED,
-      verificationRemarks: 'Verified site audit complete',
+      verificationRemarks: 'Awaiting site & email verification',
     },
     db,
     {
-      createAuthUser: async () => ({
+      findAuthUserByEmail: async () => null,
+      inviteAuthUser: async () => ({
         id: '88888888-8888-4888-8888-888888888888',
         email: 'provisioned@ecycle.test',
+        emailConfirmed: false,
+        invitedAt: new Date().toISOString(),
       }),
     },
   );
 
   assert.equal(partners.length, 3);
-  assert.equal(created.partner.verificationStatus, VerificationStatus.VERIFIED);
+  // Recyclers invited by admin ALWAYS start PENDING until explicitly approved
+  assert.equal(created.partner.verificationStatus, VerificationStatus.PENDING);
+  assert.equal(created.partner.authStatus.onboardingState, 'INVITATION_SENT');
+  assert.equal(created.invitationSent, true);
   assert.equal(created.partner.categories.length, 2);
   assert.ok(notifications.some((n) => n.type === NotificationType.PARTNER_VERIFICATION));
 });

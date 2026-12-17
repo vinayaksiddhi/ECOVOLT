@@ -40,10 +40,6 @@ export const listAdminPartnersQuerySchema = z.object({
 export const provisionRecyclerSchema = z
   .object({
     email: z.string().trim().email('Valid email address is required').max(255),
-    temporaryPassword: z
-      .string()
-      .min(8, 'Temporary password must be at least 8 characters')
-      .max(128),
     fullName: z
       .string()
       .trim()
@@ -69,9 +65,6 @@ export const provisionRecyclerSchema = z
     categoryIds: z
       .array(z.string().uuid('Each category ID must be a valid UUID'))
       .min(1, 'Select at least one accepted e-waste category'),
-    initialVerificationStatus: z
-      .enum([VerificationStatus.PENDING, VerificationStatus.VERIFIED])
-      .default(VerificationStatus.VERIFIED),
     verificationRemarks: z.string().trim().max(500).optional().nullable(),
   })
   .refine((data) => data.supportsPickup || data.supportsDropoff, {

@@ -8,10 +8,20 @@ import {
 } from '@prisma/client';
 import { env, isSupabaseConfigured } from '../../config/env';
 import { checkDatabaseHealth, prisma } from '../../config/prisma';
-import { getSupabaseAdmin } from '../../config/supabase';
 import { AppError } from '../../middleware/errorHandler';
 import type { AuthenticatedUser } from '../../types/express';
 import { createDeduplicatedNotification } from '../notifications/notificationTemplates';
+import { provisionAdminSchema, type ProvisionAdminRawInput } from './bootstrapAdmin';
+import {
+  computeAccountOnboardingState,
+  defaultDeleteSupabaseAuthUser,
+  defaultFetchSupabaseAuthStatusMap,
+  defaultFindSupabaseAuthUser,
+  defaultInviteSupabaseUser,
+  defaultResendSupabaseInvite,
+  type SupabaseAdminOps,
+  type SupabaseAuthStatus,
+} from './supabaseProvisioning';
 import type {
   CreateCategoryInput,
   ListAdminCategoriesQuery,
@@ -25,52 +35,12 @@ import type {
   VerifyPartnerInput,
 } from './admin.validation';
 
-export interface SupabaseAdminOps {
-  createAuthUser?: (input: {
-    email: string;
-    password: string;
-    fullName: string;
-  }) => Promise<{ id: string; email: string }>;
-  deleteAuthUser?: (userId: string) => Promise<void>;
-}
-
-async function defaultCreateAuthUser(input: {
-  email: string;
-  password: string;
-  fullName: string;
-}): Promise<{ id: string; email: string }> {
-  const client = getSupabaseAdmin();
-  const { data, error } = await client.auth.admin.createUser({
-    email: input.email,
-    password: input.password,
-    email_confirm: true,
-    user_metadata: {
-      full_name: input.fullName,
-    },
-  });
-
-  if (error || !data.user) {
-    const msg = error?.message ?? 'Unable to provision Supabase authentication account.';
-    if (/already|registered|exists/i.test(msg)) {
-      throw new AppError(409, 'EMAIL_EXISTS', msg);
-    }
-    throw new AppError(502, 'AUTH_PROVISION_FAILED', msg);
-  }
-
-  return {
-    id: data.user.id,
-    email: data.user.email ?? input.email,
-  };
-}
-
-async function defaultDeleteAuthUser(userId: string): Promise<void> {
-  const client = getSupabaseAdmin();
-  await client.auth.admin.deleteUser(userId).catch(() => {});
-}
+export type { SupabaseAdminOps };
 
 export async function listAdminUsers(
   query: ListAdminUsersQuery,
   db: PrismaClient = prisma,
+  supabaseOps: SupabaseAdminOps = {},
 ) {
   const search = query.search?.trim();
   const where: Prisma.UserWhereInput = {
@@ -87,8 +57,9 @@ export async function listAdminUsers(
   };
 
   const skip = (query.page - 1) * query.limit;
+  const getAuthStatusMap = supabaseOps.getAuthStatusMap ?? defaultFetchSupabaseAuthStatusMap;
 
-  const [users, total] = await Promise.all([
+  const [rows, total, authStatusMap] = await Promise.all([
     db.user.findMany({
       where,
       select: {
@@ -125,7 +96,19 @@ export async function listAdminUsers(
       take: query.limit,
     }),
     db.user.count({ where }),
+    getAuthStatusMap(),
   ]);
+
+  const users = rows.map((u) => ({
+    ...u,
+    authStatus: computeAccountOnboardingState({
+      role: u.role,
+      isActive: u.isActive,
+      isDemo: u.isDemo,
+      verificationStatus: u.partner?.verificationStatus ?? null,
+      authStatus: authStatusMap.get(u.id),
+    }),
+  }));
 
   return {
     users,
@@ -135,6 +118,239 @@ export async function listAdminUsers(
       total,
       totalPages: Math.max(1, Math.ceil(total / query.limit)),
     },
+  };
+}
+
+export async function provisionAdminAccount(
+  actor: AuthenticatedUser,
+  rawInput: ProvisionAdminRawInput,
+  db: PrismaClient = prisma,
+  supabaseOps: SupabaseAdminOps = {},
+) {
+  const parsed = provisionAdminSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      parsed.error.issues[0]?.message ?? 'Invalid administrator details.',
+    );
+  }
+
+  const input = parsed.data;
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const existingDbUser = await db.user.findUnique({
+    where: { email: normalizedEmail },
+    include: { partner: { select: { id: true } } },
+  });
+
+  if (existingDbUser?.role === UserRole.ADMIN) {
+    throw new AppError(
+      409,
+      'ALREADY_ADMIN',
+      'An administrator account with this email already exists.',
+    );
+  }
+  if (existingDbUser?.isDemo) {
+    throw new AppError(
+      403,
+      'DEMO_USER_FORBIDDEN',
+      'Seeded demo accounts cannot be elevated to administrator.',
+    );
+  }
+  if (existingDbUser && (existingDbUser.role === UserRole.RECYCLER || existingDbUser.partner)) {
+    throw new AppError(
+      409,
+      'PARTNER_USER_CONFLICT',
+      'An account linked to a Recycler partner organisation cannot be promoted directly to ADMIN.',
+    );
+  }
+
+  const findAuthUser = supabaseOps.findAuthUserByEmail ?? defaultFindSupabaseAuthUser;
+  const inviteAuthUser = supabaseOps.inviteAuthUser ?? defaultInviteSupabaseUser;
+  const deleteAuthUser = supabaseOps.deleteAuthUser ?? defaultDeleteSupabaseAuthUser;
+
+  const existingAuth = await findAuthUser(normalizedEmail);
+  let targetAuthId: string;
+  let createdFreshInvite = false;
+  let emailConfirmed = false;
+  let invitedAt: string | null = null;
+
+  if (existingAuth) {
+    if (existingDbUser && existingDbUser.id !== existingAuth.id) {
+      throw new AppError(
+        409,
+        'IDENTITY_MISMATCH',
+        'PostgreSQL contains a conflicting user ID for this email address.',
+      );
+    }
+    if (!existingAuth.emailConfirmed) {
+      throw new AppError(
+        403,
+        'EMAIL_NOT_CONFIRMED',
+        'This account already has a pending invitation or unconfirmed email in Supabase Auth. Use Resend Invite or confirm the email link first.',
+      );
+    }
+    targetAuthId = existingAuth.id;
+    emailConfirmed = existingAuth.emailConfirmed;
+    invitedAt = existingAuth.invitedAt;
+  } else {
+    if (existingDbUser) {
+      throw new AppError(
+        409,
+        'IDENTITY_MISMATCH',
+        'PostgreSQL user exists without a matching Supabase Auth account.',
+      );
+    }
+    const invited = await inviteAuthUser({
+      email: normalizedEmail,
+      fullName: input.fullName.trim(),
+    });
+    targetAuthId = invited.id;
+    emailConfirmed = invited.emailConfirmed;
+    invitedAt = invited.invitedAt;
+    createdFreshInvite = true;
+  }
+
+  try {
+    await db.$transaction(
+      async (tx) => {
+        await tx.user.upsert({
+          where: { id: targetAuthId },
+          update: {
+            email: normalizedEmail,
+            role: UserRole.ADMIN,
+            isActive: true,
+            isDemo: false,
+          },
+          create: {
+            id: targetAuthId,
+            email: normalizedEmail,
+            role: UserRole.ADMIN,
+            isActive: true,
+            isDemo: false,
+          },
+        });
+
+        await tx.profile.upsert({
+          where: { userId: targetAuthId },
+          update: {
+            fullName: input.fullName.trim(),
+            ...(input.phone !== undefined ? { phone: input.phone?.trim() || null } : {}),
+            ...(input.city !== undefined ? { city: input.city?.trim() || null } : {}),
+            ...(input.state !== undefined ? { state: input.state?.trim() || null } : {}),
+          },
+          create: {
+            userId: targetAuthId,
+            fullName: input.fullName.trim(),
+            phone: input.phone?.trim() || null,
+            city: input.city?.trim() || null,
+            state: input.state?.trim() || null,
+          },
+        });
+
+        await createDeduplicatedNotification(tx, {
+          userId: targetAuthId,
+          requestId: null,
+          title: 'Administrator Access Granted',
+          message: `Administrator privileges have been assigned by ${actor.profile?.fullName ?? actor.email}.`,
+          type: NotificationType.SYSTEM,
+        });
+      },
+      { maxWait: 10000, timeout: 15000 },
+    );
+
+    const hydrated = await db.user.findUniqueOrThrow({
+      where: { id: targetAuthId },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        isActive: true,
+        isDemo: true,
+        createdAt: true,
+        profile: {
+          select: {
+            fullName: true,
+            phone: true,
+            city: true,
+            state: true,
+          },
+        },
+        partner: {
+          select: {
+            id: true,
+            organizationName: true,
+            verificationStatus: true,
+          },
+        },
+        _count: {
+          select: {
+            ewasteItems: true,
+            ewasteRequests: true,
+          },
+        },
+      },
+    });
+
+    return {
+      user: {
+        ...hydrated,
+        authStatus: computeAccountOnboardingState({
+          role: hydrated.role,
+          isActive: hydrated.isActive,
+          isDemo: hydrated.isDemo,
+          verificationStatus: null,
+          authStatus: {
+            emailConfirmed,
+            invitedAt,
+            lastSignInAt: null,
+          },
+        }),
+      },
+      invitationSent: createdFreshInvite,
+    };
+  } catch (err) {
+    if (createdFreshInvite) {
+      await deleteAuthUser(targetAuthId);
+    }
+    throw err;
+  }
+}
+
+export async function resendAdminUserInvite(
+  targetUserId: string,
+  db: PrismaClient = prisma,
+  supabaseOps: SupabaseAdminOps = {},
+) {
+  const user = await db.user.findUnique({
+    where: { id: targetUserId },
+    select: {
+      id: true,
+      email: true,
+      isDemo: true,
+      profile: { select: { fullName: true } },
+    },
+  });
+
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User account not found.');
+  }
+
+  if (user.isDemo) {
+    throw new AppError(403, 'DEMO_USER_FORBIDDEN', 'Demo accounts do not receive email invites.');
+  }
+
+  const resendInvite = supabaseOps.resendInvite ?? defaultResendSupabaseInvite;
+  const result = await resendInvite({
+    email: user.email,
+    fullName: user.profile?.fullName ?? user.email,
+  });
+
+  return {
+    resent: true,
+    email: result.email,
+    invitedAt: result.invitedAt,
   };
 }
 
@@ -249,7 +465,10 @@ const adminPartnerInclude = {
 
 type SelectedAdminPartner = Prisma.PartnerGetPayload<{ include: typeof adminPartnerInclude }>;
 
-function serializeAdminPartner(partner: SelectedAdminPartner) {
+function serializeAdminPartner(
+  partner: SelectedAdminPartner,
+  authStatus?: SupabaseAuthStatus | null,
+) {
   return {
     id: partner.id,
     userId: partner.userId,
@@ -272,6 +491,13 @@ function serializeAdminPartner(partner: SelectedAdminPartner) {
     verifiedAt: partner.verifiedAt,
     isDemo: partner.isDemo,
     isActive: partner.isActive,
+    authStatus: computeAccountOnboardingState({
+      role: UserRole.RECYCLER,
+      isActive: partner.user.isActive && partner.isActive,
+      isDemo: partner.isDemo,
+      verificationStatus: partner.verificationStatus,
+      authStatus,
+    }),
     owner: {
       id: partner.user.id,
       email: partner.user.email,
@@ -298,6 +524,7 @@ function serializeAdminPartner(partner: SelectedAdminPartner) {
 export async function listAdminPartners(
   query: ListAdminPartnersQuery,
   db: PrismaClient = prisma,
+  supabaseOps: SupabaseAdminOps = {},
 ) {
   const search = query.search?.trim();
   const where: Prisma.PartnerWhereInput = {
@@ -316,8 +543,9 @@ export async function listAdminPartners(
   };
 
   const skip = (query.page - 1) * query.limit;
+  const getAuthStatusMap = supabaseOps.getAuthStatusMap ?? defaultFetchSupabaseAuthStatusMap;
 
-  const [rows, total] = await Promise.all([
+  const [rows, total, authStatusMap] = await Promise.all([
     db.partner.findMany({
       where,
       include: adminPartnerInclude,
@@ -326,10 +554,11 @@ export async function listAdminPartners(
       take: query.limit,
     }),
     db.partner.count({ where }),
+    getAuthStatusMap(),
   ]);
 
   return {
-    partners: rows.map(serializeAdminPartner),
+    partners: rows.map((row) => serializeAdminPartner(row, authStatusMap.get(row.userId))),
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -340,7 +569,7 @@ export async function listAdminPartners(
 }
 
 export async function provisionRecyclerAccount(
-  actor: AuthenticatedUser,
+  _actor: AuthenticatedUser,
   input: ProvisionRecyclerInput,
   db: PrismaClient = prisma,
   supabaseOps: SupabaseAdminOps = {},
@@ -356,6 +585,16 @@ export async function provisionRecyclerAccount(
       409,
       'EMAIL_EXISTS',
       'An account with this email address already exists.',
+    );
+  }
+
+  const findAuthUser = supabaseOps.findAuthUserByEmail ?? defaultFindSupabaseAuthUser;
+  const existingAuthUser = await findAuthUser(normalizedEmail);
+  if (existingAuthUser) {
+    throw new AppError(
+      409,
+      'EMAIL_EXISTS',
+      'A Supabase Auth account or pending invitation already exists for this email address.',
     );
   }
 
@@ -375,25 +614,22 @@ export async function provisionRecyclerAccount(
     );
   }
 
-  const createAuthUser = supabaseOps.createAuthUser ?? defaultCreateAuthUser;
-  const deleteAuthUser = supabaseOps.deleteAuthUser ?? defaultDeleteAuthUser;
+  const inviteAuthUser = supabaseOps.inviteAuthUser ?? defaultInviteSupabaseUser;
+  const deleteAuthUser = supabaseOps.deleteAuthUser ?? defaultDeleteSupabaseAuthUser;
 
-  const createdAuth = await createAuthUser({
+  const invitedAuth = await inviteAuthUser({
     email: normalizedEmail,
-    password: input.temporaryPassword,
     fullName: input.fullName.trim(),
   });
 
   const normalizedAreas = [...new Set(input.serviceAreas.map((s) => s.trim()).filter(Boolean))];
-  const verifiedNow =
-    input.initialVerificationStatus === VerificationStatus.VERIFIED ? new Date() : null;
 
   try {
     const createdPartnerId = await db.$transaction(
       async (tx) => {
         await tx.user.create({
           data: {
-            id: createdAuth.id,
+            id: invitedAuth.id,
             email: normalizedEmail,
             role: UserRole.RECYCLER,
             isActive: true,
@@ -403,7 +639,7 @@ export async function provisionRecyclerAccount(
 
         await tx.profile.create({
           data: {
-            userId: createdAuth.id,
+            userId: invitedAuth.id,
             fullName: input.fullName.trim(),
             phone: input.phone.trim(),
             addressLine: input.address.trim(),
@@ -417,7 +653,7 @@ export async function provisionRecyclerAccount(
 
         const createdPartner = await tx.partner.create({
           data: {
-            userId: createdAuth.id,
+            userId: invitedAuth.id,
             organizationName: input.organizationName.trim(),
             registrationNumber: input.registrationNumber?.trim() || null,
             email: normalizedEmail,
@@ -432,10 +668,10 @@ export async function provisionRecyclerAccount(
             supportsPickup: input.supportsPickup,
             supportsDropoff: input.supportsDropoff,
             operatingHours: input.operatingHours?.trim() || null,
-            verificationStatus: input.initialVerificationStatus,
+            verificationStatus: VerificationStatus.PENDING,
             verificationRemarks: input.verificationRemarks?.trim() || null,
-            verifiedAt: verifiedNow,
-            verifiedById: verifiedNow ? actor.id : null,
+            verifiedAt: null,
+            verifiedById: null,
             isDemo: false,
             isActive: true,
           },
@@ -449,10 +685,10 @@ export async function provisionRecyclerAccount(
         });
 
         await createDeduplicatedNotification(tx, {
-          userId: createdAuth.id,
+          userId: invitedAuth.id,
           requestId: null,
-          title: 'Partner Account Provisioned',
-          message: `Your recycler account for ${input.organizationName.trim()} is active with status ${input.initialVerificationStatus}.`,
+          title: 'Partner Invitation Sent',
+          message: `Complete your email verification and password setup for ${input.organizationName.trim()}. Partner operations activate after administrator approval.`,
           type: NotificationType.PARTNER_VERIFICATION,
         });
 
@@ -467,10 +703,15 @@ export async function provisionRecyclerAccount(
     });
 
     return {
-      partner: serializeAdminPartner(partner),
+      partner: serializeAdminPartner(partner, {
+        emailConfirmed: invitedAuth.emailConfirmed,
+        invitedAt: invitedAuth.invitedAt,
+        lastSignInAt: null,
+      }),
+      invitationSent: true,
     };
   } catch (err) {
-    await deleteAuthUser(createdAuth.id);
+    await deleteAuthUser(invitedAuth.id);
     throw err;
   }
 }

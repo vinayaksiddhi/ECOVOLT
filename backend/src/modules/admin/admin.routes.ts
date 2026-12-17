@@ -4,10 +4,7 @@ import { authenticate, requireRole } from '../../middleware/auth';
 import { AppError } from '../../middleware/errorHandler';
 import { sensitiveRateLimiter } from '../../middleware/rateLimiter';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
-import {
-  provisionAdminSchema,
-  provisionSubsequentAdmin,
-} from './bootstrapAdmin';
+import { provisionAdminSchema } from './bootstrapAdmin';
 import {
   createAdminCategory,
   getAdminAnalytics,
@@ -17,7 +14,9 @@ import {
   listAdminPartners,
   listAdminRequests,
   listAdminUsers,
+  provisionAdminAccount,
   provisionRecyclerAccount,
+  resendAdminUserInvite,
   updateAdminCategory,
   updateAdminUserStatus,
   verifyAdminPartner,
@@ -46,8 +45,9 @@ export interface AdminRouterDeps {
   listUsersFn?: typeof listAdminUsers;
   updateUserStatusFn?: typeof updateAdminUserStatus;
   listPartnersFn?: typeof listAdminPartners;
-  provisionAdminFn?: typeof provisionSubsequentAdmin;
+  provisionAdminFn?: typeof provisionAdminAccount;
   provisionRecyclerFn?: typeof provisionRecyclerAccount;
+  resendInviteFn?: typeof resendAdminUserInvite;
   verifyPartnerFn?: typeof verifyAdminPartner;
   listCategoriesFn?: typeof listAdminCategories;
   createCategoryFn?: typeof createAdminCategory;
@@ -64,8 +64,9 @@ export function createAdminRouter(deps: AdminRouterDeps = {}): Router {
   const listUsersFn = deps.listUsersFn ?? listAdminUsers;
   const updateUserStatusFn = deps.updateUserStatusFn ?? updateAdminUserStatus;
   const listPartnersFn = deps.listPartnersFn ?? listAdminPartners;
-  const provisionAdminFn = deps.provisionAdminFn ?? provisionSubsequentAdmin;
+  const provisionAdminFn = deps.provisionAdminFn ?? provisionAdminAccount;
   const provisionRecyclerFn = deps.provisionRecyclerFn ?? provisionRecyclerAccount;
+  const resendInviteFn = deps.resendInviteFn ?? resendAdminUserInvite;
   const verifyPartnerFn = deps.verifyPartnerFn ?? verifyAdminPartner;
   const listCategoriesFn = deps.listCategoriesFn ?? listAdminCategories;
   const createCategoryFn = deps.createCategoryFn ?? createAdminCategory;
@@ -103,6 +104,20 @@ export function createAdminRouter(deps: AdminRouterDeps = {}): Router {
     },
   );
 
+  router.post(
+    '/users/:id/resend-invite',
+    sensitiveRateLimiter,
+    validateParams(uuidParamSchema),
+    async (req, res, next) => {
+      try {
+        const result = await resendInviteFn(req.params.id);
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   router.get(
     '/partners',
     validateQuery(listAdminPartnersQuerySchema),
@@ -123,7 +138,8 @@ export function createAdminRouter(deps: AdminRouterDeps = {}): Router {
     validateBody(provisionAdminSchema),
     async (req, res, next) => {
       try {
-        const result = await provisionAdminFn(req.body);
+        if (!req.authUser) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required.');
+        const result = await provisionAdminFn(req.authUser, req.body);
         res.status(201).json(result);
       } catch (err) {
         next(err);

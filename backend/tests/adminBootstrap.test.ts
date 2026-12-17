@@ -2,15 +2,20 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import express from 'express';
-import { UserRole, type PrismaClient } from '@prisma/client';
+import { UserRole, VerificationStatus, type PrismaClient } from '@prisma/client';
+import { resolveAuthRedirectUrl } from '../src/config/env';
 import { createAuthenticateMiddleware } from '../src/middleware/auth';
-import { errorHandler } from '../src/middleware/errorHandler';
+import { AppError, errorHandler } from '../src/middleware/errorHandler';
 import { createAdminRouter } from '../src/modules/admin/admin.routes';
 import {
+  provisionAdminAccount,
+  resendAdminUserInvite,
+} from '../src/modules/admin/admin.service';
+import {
   provisionInitialAdmin,
-  provisionSubsequentAdmin,
   type VerifiedSupabaseAuthAccount,
 } from '../src/modules/admin/bootstrapAdmin';
+import { computeAccountOnboardingState } from '../src/modules/admin/supabaseProvisioning';
 import type { AuthenticatedUser } from '../src/types/express';
 
 interface StoredUser {
@@ -66,6 +71,10 @@ function makeMockBootstrapDb(seedUsers: StoredUser[] = []) {
         return args.create;
       },
     },
+    notification: {
+      findFirst: async () => null,
+      create: async () => ({ id: 'notif-1' }),
+    },
   };
 
   const db = {
@@ -78,6 +87,22 @@ function makeMockBootstrapDb(seedUsers: StoredUser[] = []) {
         users.find((u) =>
           args.where.id ? u.id === args.where.id : u.email === args.where.email,
         ) ?? null,
+      findUniqueOrThrow: async (args: { where: { id?: string; email?: string } }) => {
+        const found = users.find((u) =>
+          args.where.id ? u.id === args.where.id : u.email === args.where.email,
+        );
+        if (!found) throw new Error('User not found');
+        return {
+          ...found,
+          createdAt: new Date(),
+          profile: profiles.find((p) => p.userId === found.id) ?? null,
+          _count: { ewasteItems: 0, ewasteRequests: 0 },
+        };
+      },
+    },
+    notification: {
+      findFirst: async () => null,
+      create: async () => ({ id: 'notif-1' }),
     },
     $transaction: async <T>(fn: (tx: typeof txClient) => Promise<T>): Promise<T> =>
       fn(txClient),
@@ -298,12 +323,22 @@ test('POST /api/v1/admin/admins permits only authenticated ADMIN and blocks CITI
     '/api/v1/admin',
     createAdminRouter({
       authenticateMiddleware: authMw,
-      provisionAdminFn: (input) =>
-        provisionSubsequentAdmin(input, db, {
-          findAuthUserByEmail: async (email) => ({
+      provisionAdminFn: (actor, input) =>
+        provisionAdminAccount(actor, input, db, {
+          findAuthUserByEmail: async (email) =>
+            email === 'existing.unconfirmed@ecovolt.test'
+              ? {
+                  id: 'cccc-unconfirmed',
+                  email,
+                  emailConfirmed: false,
+                  invitedAt: new Date().toISOString(),
+                }
+              : null,
+          inviteAuthUser: async ({ email }) => ({
             id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
             email,
-            emailConfirmed: email !== 'unverified@ecovolt.test',
+            emailConfirmed: false,
+            invitedAt: new Date().toISOString(),
           }),
         }),
     }),
@@ -338,15 +373,18 @@ test('POST /api/v1/admin/admins permits only authenticated ADMIN and blocks CITI
     });
     assert.equal(recyclerRes.status, 403);
 
-    const unconfirmedAdminRes = await fetch(`${baseUrl}/api/v1/admin/admins`, {
+    const unconfirmedExistingRes = await fetch(`${baseUrl}/api/v1/admin/admins`, {
       method: 'POST',
       headers: {
         Authorization: 'Bearer admin-token',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ email: 'unverified@ecovolt.test', fullName: 'Unverified Admin' }),
+      body: JSON.stringify({
+        email: 'existing.unconfirmed@ecovolt.test',
+        fullName: 'Pending Admin',
+      }),
     });
-    assert.equal(unconfirmedAdminRes.status, 403);
+    assert.equal(unconfirmedExistingRes.status, 403);
 
     const okRes = await fetch(`${baseUrl}/api/v1/admin/admins`, {
       method: 'POST',
@@ -357,8 +395,155 @@ test('POST /api/v1/admin/admins permits only authenticated ADMIN and blocks CITI
       body: JSON.stringify({ email: 'co.admin@ecovolt.test', fullName: 'Co Admin' }),
     });
     assert.equal(okRes.status, 201);
-    const body = (await okRes.json()) as { user: { role: string; id: string } };
+    const body = (await okRes.json()) as {
+      user: { role: string; id: string; authStatus: { onboardingState: string } };
+      invitationSent: boolean;
+    };
     assert.equal(body.user.role, 'ADMIN');
     assert.equal(body.user.id, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2');
+    assert.equal(body.user.authStatus.onboardingState, 'INVITATION_SENT');
+    assert.equal(body.invitationSent, true);
+
+    // Duplicate email rejected cleanly
+    const dupRes = await fetch(`${baseUrl}/api/v1/admin/admins`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer admin-token',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email: 'co.admin@ecovolt.test', fullName: 'Co Admin Dup' }),
+    });
+    assert.equal(dupRes.status, 409);
+  });
+});
+
+test('resolveAuthRedirectUrl respects production domain and rejects localhost in production', () => {
+  assert.equal(
+    resolveAuthRedirectUrl('/reset-password', {
+      NODE_ENV: 'development',
+      FRONTEND_URL: 'http://localhost:5173',
+    }),
+    'http://localhost:5173/reset-password',
+  );
+
+  assert.equal(
+    resolveAuthRedirectUrl('/reset-password', {
+      NODE_ENV: 'production',
+      FRONTEND_URL: 'https://preview.ecovolt.app, https://ecovolt.app',
+      APP_URL: 'https://ecovolt.app/',
+    }),
+    'https://ecovolt.app/reset-password',
+  );
+
+  assert.throws(
+    () =>
+      resolveAuthRedirectUrl('/reset-password', {
+        NODE_ENV: 'production',
+        FRONTEND_URL: 'http://localhost:5173',
+      }),
+    /cannot point to localhost/i,
+  );
+});
+
+test('computeAccountOnboardingState and resendAdminUserInvite cover all Admin/Recycler states', async () => {
+  assert.equal(
+    computeAccountOnboardingState({
+      role: UserRole.RECYCLER,
+      isActive: true,
+      isDemo: false,
+      verificationStatus: VerificationStatus.PENDING,
+      authStatus: { emailConfirmed: false, invitedAt: '2026-12-18T00:00:00Z', lastSignInAt: null },
+    }).onboardingState,
+    'INVITATION_SENT',
+  );
+  assert.equal(
+    computeAccountOnboardingState({
+      role: UserRole.RECYCLER,
+      isActive: true,
+      isDemo: false,
+      verificationStatus: VerificationStatus.PENDING,
+      authStatus: { emailConfirmed: true, invitedAt: '2026-12-18T00:00:00Z', lastSignInAt: null },
+    }).onboardingState,
+    'PENDING_ADMIN_APPROVAL',
+  );
+  assert.equal(
+    computeAccountOnboardingState({
+      role: UserRole.RECYCLER,
+      isActive: true,
+      isDemo: false,
+      verificationStatus: VerificationStatus.VERIFIED,
+      authStatus: { emailConfirmed: true, invitedAt: '2026-12-18T00:00:00Z', lastSignInAt: null },
+    }).onboardingState,
+    'APPROVED_ACTIVE',
+  );
+
+  const db = makeMockBootstrapDb([
+    {
+      id: 'pending-user-1',
+      email: 'invited@ecovolt.test',
+      role: UserRole.ADMIN,
+      isActive: true,
+      isDemo: false,
+      partner: null,
+    },
+  ]);
+
+  const resent = await resendAdminUserInvite('pending-user-1', db, {
+    resendInvite: async ({ email }) => ({
+      id: 'pending-user-1',
+      email,
+      emailConfirmed: false,
+      invitedAt: '2026-12-18T01:00:00Z',
+    }),
+  });
+  assert.equal(resent.resent, true);
+  assert.equal(resent.email, 'invited@ecovolt.test');
+});
+
+test('createAuthenticateMiddleware preserves 403 EMAIL_NOT_CONFIRMED and onboarding detects rejected accounts', async () => {
+  assert.equal(
+    computeAccountOnboardingState({
+      role: UserRole.RECYCLER,
+      isActive: true,
+      isDemo: false,
+      verificationStatus: VerificationStatus.REJECTED,
+      authStatus: { emailConfirmed: true, invitedAt: '2026-12-18T00:00:00Z', lastSignInAt: null },
+    }).onboardingState,
+    'REJECTED_OR_INACTIVE',
+  );
+  assert.equal(
+    computeAccountOnboardingState({
+      role: UserRole.ADMIN,
+      isActive: true,
+      isDemo: false,
+      authStatus: { emailConfirmed: false, invitedAt: null, lastSignInAt: null },
+    }).onboardingState,
+    'PENDING_EMAIL_CONFIRMATION',
+  );
+
+  const authMw = createAuthenticateMiddleware({
+    verifyToken: async () => {
+      throw new AppError(
+        403,
+        'EMAIL_NOT_CONFIRMED',
+        'Please confirm your email address via the link sent to your inbox before continuing.',
+      );
+    },
+    findUserById: async () => null,
+  });
+
+  const app = express();
+  app.get('/api/v1/protected', authMw, (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.use(errorHandler);
+
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/v1/protected`, {
+      headers: { Authorization: 'Bearer unconfirmed-token' },
+    });
+    assert.equal(response.status, 403);
+    const body = (await response.json()) as { error?: { code?: string } };
+    assert.equal(body.error?.code, 'EMAIL_NOT_CONFIRMED');
   });
 });

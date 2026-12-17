@@ -1,8 +1,11 @@
 import { UserRole, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
-import { getSupabaseAdmin } from '../../config/supabase';
 import { AppError } from '../../middleware/errorHandler';
+import {
+  defaultFindSupabaseAuthUser,
+  type AuthInviteResult,
+} from './supabaseProvisioning';
 
 export const provisionAdminSchema = z.object({
   email: z
@@ -42,43 +45,10 @@ function normalizeOptional(value?: string | null): string | null | undefined {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/**
- * Looks up a Supabase Auth account by email using the server-only admin client.
- * Never bypasses email confirmation or exposes sensitive auth credentials.
- */
 export async function findSupabaseAuthUserByEmail(
   email: string,
-): Promise<VerifiedSupabaseAuthAccount | null> {
-  const client = getSupabaseAdmin();
-  const normalizedTarget = email.trim().toLowerCase();
-  const perPage = 100;
-
-  for (let page = 1; page <= 50; page++) {
-    const { data, error } = await client.auth.admin.listUsers({ page, perPage });
-    if (error) {
-      throw new AppError(
-        502,
-        'AUTH_LOOKUP_FAILED',
-        error.message || 'Unable to query Supabase Auth users.',
-      );
-    }
-
-    const users = data?.users ?? [];
-    const matched = users.find((u) => u.email?.trim().toLowerCase() === normalizedTarget);
-    if (matched && matched.email) {
-      return {
-        id: matched.id,
-        email: matched.email.trim().toLowerCase(),
-        emailConfirmed: Boolean(matched.email_confirmed_at),
-      };
-    }
-
-    if (users.length < perPage) {
-      break;
-    }
-  }
-
-  return null;
+): Promise<AuthInviteResult | null> {
+  return defaultFindSupabaseAuthUser(email);
 }
 
 async function syncConfirmedAdminRecord(
@@ -232,8 +202,8 @@ export async function provisionInitialAdmin(
 }
 
 /**
- * Authorized Admin-only workflow for promoting an additional email-confirmed
- * Supabase Auth user to ADMIN once an initial Administrator already exists.
+ * Authorized Admin-only workflow for promoting an existing email-confirmed
+ * Supabase Auth user to ADMIN.
  */
 export async function provisionSubsequentAdmin(
   input: ProvisionAdminRawInput,

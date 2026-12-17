@@ -42,6 +42,14 @@ export async function verifySupabaseJwt(token: string): Promise<VerifiedJwtClaim
     throw new AppError(401, 'UNAUTHORIZED', 'Invalid or expired authentication token.');
   }
 
+  if (!data.user.email_confirmed_at) {
+    throw new AppError(
+      403,
+      'EMAIL_NOT_CONFIRMED',
+      'Email confirmation is required before accessing protected portals.',
+    );
+  }
+
   return {
     id: data.user.id,
     email: data.user.email,

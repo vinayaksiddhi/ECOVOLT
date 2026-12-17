@@ -15,6 +15,7 @@ import {
   VerificationStatus,
   type PrismaClient,
 } from '@prisma/client';
+import { parseAllowedFrontendOrigins } from '../src/config/env';
 import { createAuthenticateMiddleware } from '../src/middleware/auth';
 import { errorHandler, notFoundHandler } from '../src/middleware/errorHandler';
 import { cancelDisposalRequest } from '../src/modules/requests/requests.service';
@@ -456,4 +457,11 @@ test('Phase 6 security audit: helmet headers, CORS, disabled accounts, recycler-
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test('parseAllowedFrontendOrigins normalizes comma-separated origins and blocks wildcard', () => {
+  assert.deepEqual(
+    parseAllowedFrontendOrigins(' https://ecovolt.vercel.app/ , https://preview.ecovolt.app, * , '),
+    ['https://ecovolt.vercel.app', 'https://preview.ecovolt.app'],
+  );
 });

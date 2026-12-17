@@ -6,7 +6,7 @@ dotenv.config();
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  FRONTEND_URL: z.string().trim().min(1).default('http://localhost:5173'),
   DATABASE_URL: z.string().optional().default(''),
   DIRECT_URL: z.string().optional().default(''),
   SUPABASE_URL: z.string().optional().default(''),
@@ -23,6 +23,13 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
+
+export function parseAllowedFrontendOrigins(frontendUrlConfig: string): string[] {
+  return frontendUrlConfig
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter((origin) => origin.length > 0 && origin !== '*');
+}
 
 export function isDatabaseConfigured(): boolean {
   return Boolean(

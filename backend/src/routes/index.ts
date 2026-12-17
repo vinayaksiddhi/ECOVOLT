@@ -16,7 +16,7 @@ apiV1Router.get('/', (_req, res) => {
     name: 'E-Cycle API',
     version: 'v1',
     status: 'operational',
-    phase: 'Phase 5 - Admin Portal & Analytics',
+    phase: 'Production Ready (v1.0)',
   });
 });
 

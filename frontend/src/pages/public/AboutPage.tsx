@@ -1,140 +1,219 @@
-import { ArrowRight, BatteryCharging, Building2, CheckCircle2, Info, ShieldCheck, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  BatteryCharging,
+  Building2,
+  CheckCircle2,
+  Info,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import {
+  ParallaxFrame,
+  RevealOnScroll,
+  StaggerGroup,
+  StaggerItem,
+} from '../../components/motion/MotionPrimitives';
 import { Badge, Button, Card } from '../../components/ui';
 
 export function AboutPage() {
   return (
-    <div className="space-y-12 py-12 sm:py-16">
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <Badge tone="forest">About E-Cycle • BMSIT&amp;M CSE Societal Mini-Project</Badge>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-charcoal-900 sm:text-4xl">
-          Making electronic waste disposal structured, safe, and transparent.
-        </h1>
-        <p className="mt-4 text-base leading-relaxed text-charcoal-700">
-          E-Cycle (ECOVOLT) is a smart e-waste collection, disposal, and management platform built
-          for citizens, authorised recycling partners, and municipal or campus coordinators. It bridges
-          the gap between households holding obsolete electronics and verified partners equipped to
-          handle them responsibly.
-        </p>
+    <div className="bg-surface-canvas">
+      {/* Dark Mineral Header Composition */}
+      <section className="relative overflow-hidden border-b border-forest-800/30 bg-forest-950 py-14 text-white sm:py-20">
+        <div className="bg-topo-grid-dark pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <Badge tone="volt">About ECOVOLT</Badge>
+              <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
+                Making electronic waste disposal structured, safe, and transparent.
+              </h1>
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-forest-100/85 sm:text-lg">
+                ECOVOLT is an electronic waste coordination, disposal guidance, and partner discovery
+                platform built for citizens, authorised recyclers, and operational coordinators. It
+                bridges households holding obsolete devices with verified organisations equipped to
+                handle them responsibly.
+              </p>
+            </div>
+            <div className="lg:col-span-5">
+              <ParallaxFrame className="rounded-2xl border border-forest-800 shadow-dark">
+                <img
+                  src="/images/facility-hub.jpg"
+                  alt="Authorised electronics sorting interior"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              </ParallaxFrame>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
-            <div>
-              <h2 className="text-sm font-semibold text-amber-950">
-                Platform Scope &amp; Coordination Boundary
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-amber-900">
-                E-Cycle is strictly a <strong>coordination and information platform</strong>. It
-                does not independently collect, transport, dismantle, recycle, or legally certify
-                electronic waste. All physical collection, handover verification, and downstream
-                processing are carried out exclusively by authorised external partners. A request is
-                never marked as recycled or disposed simply because a citizen submitted it.
+      <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        {/* Mandatory Compliance Boundary Notice */}
+        <RevealOnScroll>
+          <div className="rounded-2xl border border-amber-300/80 bg-amber-50 p-6 sm:p-8">
+            <div className="flex items-start gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-900">
+                <Info className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-base font-bold text-amber-950 sm:text-lg">
+                  Platform Scope &amp; Coordination Boundary
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-amber-900/90 sm:text-base">
+                  ECOVOLT is strictly a <strong>coordination and information platform</strong>. It
+                  does not independently collect, transport, dismantle, recycle, or legally certify
+                  electronic waste. All physical collection, handover verification, and downstream
+                  processing are carried out exclusively by authorised external partners. A request
+                  is never marked as recycled or disposed simply because a citizen submitted it.
+                </p>
+              </div>
+            </div>
+          </div>
+        </RevealOnScroll>
+
+        {/* Core Operational Principles */}
+        <section>
+          <RevealOnScroll>
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-forest-700">
+              Platform Architecture
+            </span>
+            <h2 className="mt-2 font-display text-2xl font-bold text-charcoal-950 sm:text-3xl">
+              Why structured e-waste coordination matters
+            </h2>
+          </RevealOnScroll>
+
+          <StaggerGroup className="mt-6 grid gap-6 md:grid-cols-3">
+            <StaggerItem>
+              <Card tone="elevated" className="h-full">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-forest-100 bg-forest-50 text-forest-900">
+                  <BatteryCharging className="h-5 w-5" />
+                </div>
+                <h3 className="font-display text-lg font-semibold text-charcoal-950">
+                  Dedicated Battery Pathway
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-charcoal-700">
+                  Lithium-ion cells and power banks carry thermal and chemical risks. ECOVOLT
+                  separates battery categories with explicit terminal-taping and containment
+                  warnings before collection.
+                </p>
+              </Card>
+            </StaggerItem>
+
+            <StaggerItem>
+              <Card tone="elevated" className="h-full">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-forest-100 bg-forest-50 text-forest-900">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <h3 className="font-display text-lg font-semibold text-charcoal-950">
+                  Verified Partner Transparency
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-charcoal-700">
+                  Only administrator-verified partners appear as eligible for disposal requests, and
+                  demonstration sample entries remain visibly badged so preview records are never
+                  confused with certified operators.
+                </p>
+              </Card>
+            </StaggerItem>
+
+            <StaggerItem>
+              <Card tone="elevated" className="h-full">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-forest-100 bg-forest-50 text-forest-900">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+                <h3 className="font-display text-lg font-semibold text-charcoal-950">
+                  Auditable Lifecycle Tracking
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-charcoal-700">
+                  Every state transition—from submission through pickup scheduling, physical
+                  handover, and partner processing—is persisted with timestamps, actor roles, and
+                  verifiable remarks.
+                </p>
+              </Card>
+            </StaggerItem>
+          </StaggerGroup>
+        </section>
+
+        {/* Role-Isolated Portal Ecosystem */}
+        <section>
+          <RevealOnScroll>
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-forest-700">
+              Three Role-Isolated Consoles
+            </span>
+            <h2 className="mt-2 font-display text-2xl font-bold text-charcoal-950 sm:text-3xl">
+              Coordinated across every participant
+            </h2>
+          </RevealOnScroll>
+
+          <div className="mt-6 divide-y divide-surface-border overflow-hidden rounded-2xl border border-surface-border bg-white shadow-card md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="p-6 sm:p-7">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-950 text-volt-400">
+                <Users className="h-5 w-5" />
+              </div>
+              <h3 className="mt-4 font-display text-lg font-semibold text-charcoal-950">Citizens</h3>
+              <p className="mt-2 text-sm leading-relaxed text-charcoal-700">
+                Register electronic items, review item-specific prep instructions, discover verified
+                partners on OpenStreetMap, and track every handover update.
+              </p>
+            </div>
+
+            <div className="p-6 sm:p-7">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-950 text-volt-400">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <h3 className="mt-4 font-display text-lg font-semibold text-charcoal-950">
+                Authorised Recyclers
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-charcoal-700">
+                Review incoming requests, accept or reject with clear reasons, assign pickup
+                windows, confirm physical receipt, and log processing outcomes.
+              </p>
+            </div>
+
+            <div className="p-6 sm:p-7">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-950 text-volt-400">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <h3 className="mt-4 font-display text-lg font-semibold text-charcoal-950">
+                Administrators
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-charcoal-700">
+                Verify partner credentials, maintain category disposal rules, oversee requests and
+                disposal records, and inspect real PostgreSQL metrics.
               </p>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-xl font-bold text-charcoal-900">Why E-Cycle Matters</h2>
-        <div className="mt-5 grid gap-6 md:grid-cols-3">
-          <Card>
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-forest-50 text-forest-900">
-              <BatteryCharging className="h-5 w-5" />
+        {/* Bottom CTA */}
+        <RevealOnScroll>
+          <Card tone="dark" padding="lg">
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+                  Ready to dispose responsibly?
+                </h2>
+                <p className="mt-1.5 text-sm text-forest-200/85">
+                  Review safe device preparation guidelines or explore how every handover moves
+                  through our validated workflow.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-3">
+                <Link to="/disposal-guide">
+                  <Button variant="outline-dark">Disposal Guide</Button>
+                </Link>
+                <Link to="/how-it-works">
+                  <Button variant="volt">
+                    How It Works
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <h3 className="text-base font-semibold text-charcoal-900">
-              Dedicated Battery Pathway
-            </h3>
-            <p className="mt-2 text-sm text-charcoal-700">
-              Lithium-ion cells and power banks carry thermal and chemical risks. E-Cycle separates
-              battery categories with explicit terminal-taping and containment warnings before
-              collection.
-            </p>
           </Card>
-
-          <Card>
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-forest-50 text-forest-900">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <h3 className="text-base font-semibold text-charcoal-900">
-              Verified Partner Transparency
-            </h3>
-            <p className="mt-2 text-sm text-charcoal-700">
-              Only administrator-verified partners appear as eligible for disposal requests, and
-              demonstration records are visibly badged so academic test data is never confused with
-              certified real-world facilities.
-            </p>
-          </Card>
-
-          <Card>
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-forest-50 text-forest-900">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <h3 className="text-base font-semibold text-charcoal-900">
-              Auditable Lifecycle Tracking
-            </h3>
-            <p className="mt-2 text-sm text-charcoal-700">
-              Every state transition—from submission through pickup scheduling, physical handover,
-              and partner processing—is recorded with timestamps, actor roles, and remarks.
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-xl font-bold text-charcoal-900">Three Coordinated Portals</h2>
-        <div className="mt-5 grid gap-6 md:grid-cols-3">
-          <Card>
-            <Users className="h-5 w-5 text-forest-900" />
-            <h3 className="mt-3 text-base font-semibold text-charcoal-900">Citizens</h3>
-            <p className="mt-1.5 text-sm text-charcoal-700">
-              Register electronic items, view item-specific prep instructions, discover verified
-              partners on OpenStreetMap, and track every handover update.
-            </p>
-          </Card>
-          <Card>
-            <Building2 className="h-5 w-5 text-forest-900" />
-            <h3 className="mt-3 text-base font-semibold text-charcoal-900">Authorised Recyclers</h3>
-            <p className="mt-1.5 text-sm text-charcoal-700">
-              Review incoming requests, accept or reject with clear reasons, assign pickup slots,
-              confirm physical receipt, and log processing outcomes.
-            </p>
-          </Card>
-          <Card>
-            <ShieldCheck className="h-5 w-5 text-forest-900" />
-            <h3 className="mt-3 text-base font-semibold text-charcoal-900">Administrators</h3>
-            <p className="mt-1.5 text-sm text-charcoal-700">
-              Verify partner credentials, manage e-waste categories, oversee requests and disposal
-              records, and inspect real PostgreSQL analytics.
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-semibold text-charcoal-900">Ready to dispose responsibly?</h2>
-            <p className="mt-1 text-sm text-charcoal-600">
-              Review our safe preparation steps or find an authorised collection partner nearby.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/disposal-guide">
-              <Button variant="outline">Disposal Guide</Button>
-            </Link>
-            <Link to="/how-it-works">
-              <Button>
-                How It Works
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-        </Card>
-      </section>
+        </RevealOnScroll>
+      </div>
     </div>
   );
 }

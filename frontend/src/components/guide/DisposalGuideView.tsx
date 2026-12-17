@@ -196,18 +196,27 @@ export function DisposalGuideView({ portalMode }: { portalMode: 'public' | 'citi
 
       {!categoriesQuery.isLoading && !categoriesQuery.isError && batteryCategories.length > 0 && (
         <section aria-labelledby="battery-pathway-heading" className="space-y-4">
-          <div className="rounded-xl border border-red-200 bg-red-50/80 p-4 sm:p-5">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
-              <div>
-                <h2 id="battery-pathway-heading" className="text-base font-bold text-red-950">
-                  Separate Battery Disposal Pathway
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-red-900 sm:text-sm">
-                  Batteries and power banks require isolated handling. Never mix them with general
-                  e-waste, crush them, or discard them in household bins. Route them strictly through
-                  verified partners authorised for battery collection.
-                </p>
+          <div className="overflow-hidden rounded-2xl border border-red-200/80 bg-charcoal-950 text-white shadow-elevated">
+            <div className="grid sm:grid-cols-12">
+              <div className="sm:col-span-4 lg:col-span-3">
+                <img
+                  src="/images/battery-pathway.jpg"
+                  alt="Insulated lithium-ion battery cells and power banks"
+                  className="h-full max-h-48 w-full object-cover sm:max-h-none"
+                />
+              </div>
+              <div className="flex items-start gap-3 p-5 sm:col-span-8 lg:col-span-9">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+                <div>
+                  <h2 id="battery-pathway-heading" className="font-display text-base font-bold text-white sm:text-lg">
+                    Separate Battery Disposal Pathway
+                  </h2>
+                  <p className="mt-1.5 text-xs leading-relaxed text-forest-100/85 sm:text-sm">
+                    Batteries and power banks require isolated handling. Never mix them with general
+                    e-waste, crush them, or discard them in household bins. Route them strictly through
+                    verified partners authorised for battery collection.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -319,7 +328,7 @@ export function DisposalGuideView({ portalMode }: { portalMode: 'public' | 'citi
       )}
 
       <p className="text-xs text-charcoal-500">
-        Guidance Note: E-Cycle provides general safe-handling preparation steps and connects citizens
+        Guidance Note: ECOVOLT provides general safe-handling preparation steps and connects citizens
         with verified partners. Physical handling and regulatory compliance remain the responsibility
         of authorised collection and recycling entities.
       </p>

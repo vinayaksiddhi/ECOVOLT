@@ -391,7 +391,7 @@ export function PartnerDirectoryView({ portalMode }: { portalMode: 'public' | 'c
         <EmptyState
           icon={<MapPin className="h-6 w-6" />}
           title="No recycler partners match your filters"
-          description="Try broadening your city, category, or verification filters, or enable Demo Partners for academic preview."
+          description="Try broadening your city, category, or verification filters, or enable Demo Partners to preview sample listings."
           action={
             <Button variant="outline" onClick={clearAllFilters}>
               Reset All Filters

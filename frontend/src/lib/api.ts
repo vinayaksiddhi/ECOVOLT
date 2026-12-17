@@ -1,5 +1,22 @@
-import type { AppUser, UserProfile } from '../types/auth';
+import type { AppUser, UserProfile, UserRole } from '../types/auth';
+import type {
+  AdminAnalyticsResponse,
+  AdminCategoryRow,
+  AdminSystemStatusResponse,
+  AdminUserRow,
+  AdminPartnerRow,
+  CreateAdminCategoryPayload,
+  PaginatedAdminDisposalRecordsResponse,
+  PaginatedAdminPartnersResponse,
+  PaginatedAdminRequestsResponse,
+  PaginatedAdminUsersResponse,
+  ProvisionRecyclerPayload,
+  UpdateAdminCategoryPayload,
+  VerifyPartnerPayload,
+} from '../types/admin';
 import type { EwasteCategory } from '../types/category';
+import type { DisposalOutcome } from '../types/request';
+import type { PartnerVerificationStatus } from '../types/partner';
 import type {
   CreateItemPayload,
   EwasteItem,
@@ -491,4 +508,209 @@ export async function fetchRecyclerSchedules(
       accessToken,
     },
   );
+}
+
+export async function fetchAdminUsers(
+  accessToken: string,
+  params: {
+    page?: number;
+    limit?: number;
+    role?: UserRole;
+    isActive?: boolean;
+    search?: string;
+  } = {},
+): Promise<PaginatedAdminUsersResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.role) qs.set('role', params.role);
+  if (typeof params.isActive === 'boolean') qs.set('isActive', String(params.isActive));
+  if (params.search?.trim()) qs.set('search', params.search.trim());
+  const query = qs.toString();
+  return apiRequest<PaginatedAdminUsersResponse>(
+    `/admin/users${query ? `?${query}` : ''}`,
+    { method: 'GET', accessToken },
+  );
+}
+
+export async function updateAdminUserStatus(
+  accessToken: string,
+  userId: string,
+  isActive: boolean,
+): Promise<{ user: AdminUserRow }> {
+  return apiRequest<{ user: AdminUserRow }>(
+    `/admin/users/${encodeURIComponent(userId)}/status`,
+    {
+      method: 'PATCH',
+      accessToken,
+      body: JSON.stringify({ isActive }),
+    },
+  );
+}
+
+export async function fetchAdminPartners(
+  accessToken: string,
+  params: {
+    page?: number;
+    limit?: number;
+    verificationStatus?: PartnerVerificationStatus;
+    isDemo?: boolean;
+    search?: string;
+  } = {},
+): Promise<PaginatedAdminPartnersResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.verificationStatus) qs.set('verificationStatus', params.verificationStatus);
+  if (typeof params.isDemo === 'boolean') qs.set('isDemo', String(params.isDemo));
+  if (params.search?.trim()) qs.set('search', params.search.trim());
+  const query = qs.toString();
+  return apiRequest<PaginatedAdminPartnersResponse>(
+    `/admin/partners${query ? `?${query}` : ''}`,
+    { method: 'GET', accessToken },
+  );
+}
+
+export async function provisionAdminRecycler(
+  accessToken: string,
+  payload: ProvisionRecyclerPayload,
+): Promise<{ partner: AdminPartnerRow }> {
+  return apiRequest<{ partner: AdminPartnerRow }>('/admin/recyclers', {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyAdminPartner(
+  accessToken: string,
+  partnerId: string,
+  payload: VerifyPartnerPayload,
+): Promise<{ partner: AdminPartnerRow }> {
+  return apiRequest<{ partner: AdminPartnerRow }>(
+    `/admin/partners/${encodeURIComponent(partnerId)}/verify`,
+    {
+      method: 'PATCH',
+      accessToken,
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function fetchAdminCategories(
+  accessToken: string,
+  params: { search?: string; isActive?: boolean } = {},
+): Promise<{ categories: AdminCategoryRow[] }> {
+  const qs = new URLSearchParams();
+  if (params.search?.trim()) qs.set('search', params.search.trim());
+  if (typeof params.isActive === 'boolean') qs.set('isActive', String(params.isActive));
+  const query = qs.toString();
+  return apiRequest<{ categories: AdminCategoryRow[] }>(
+    `/admin/categories${query ? `?${query}` : ''}`,
+    { method: 'GET', accessToken },
+  );
+}
+
+export async function createAdminCategory(
+  accessToken: string,
+  payload: CreateAdminCategoryPayload,
+): Promise<{ category: AdminCategoryRow }> {
+  return apiRequest<{ category: AdminCategoryRow }>('/admin/categories', {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminCategory(
+  accessToken: string,
+  categoryId: string,
+  payload: UpdateAdminCategoryPayload,
+): Promise<{ category: AdminCategoryRow }> {
+  return apiRequest<{ category: AdminCategoryRow }>(
+    `/admin/categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: 'PATCH',
+      accessToken,
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function fetchAdminRequests(
+  accessToken: string,
+  params: {
+    page?: number;
+    limit?: number;
+    status?: RequestStatus;
+    partnerId?: string;
+    categoryId?: string;
+    collectionMode?: CollectionMode;
+    from?: string;
+    to?: string;
+    search?: string;
+  } = {},
+): Promise<PaginatedAdminRequestsResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.status) qs.set('status', params.status);
+  if (params.partnerId) qs.set('partnerId', params.partnerId);
+  if (params.categoryId) qs.set('categoryId', params.categoryId);
+  if (params.collectionMode) qs.set('collectionMode', params.collectionMode);
+  if (params.from) qs.set('from', params.from);
+  if (params.to) qs.set('to', params.to);
+  if (params.search?.trim()) qs.set('search', params.search.trim());
+  const query = qs.toString();
+  return apiRequest<PaginatedAdminRequestsResponse>(
+    `/admin/requests${query ? `?${query}` : ''}`,
+    { method: 'GET', accessToken },
+  );
+}
+
+export async function fetchAdminDisposalRecords(
+  accessToken: string,
+  params: {
+    page?: number;
+    limit?: number;
+    outcomeStatus?: DisposalOutcome;
+    partnerId?: string;
+    isVerifiedData?: boolean;
+    from?: string;
+    to?: string;
+  } = {},
+): Promise<PaginatedAdminDisposalRecordsResponse> {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.outcomeStatus) qs.set('outcomeStatus', params.outcomeStatus);
+  if (params.partnerId) qs.set('partnerId', params.partnerId);
+  if (typeof params.isVerifiedData === 'boolean') {
+    qs.set('isVerifiedData', String(params.isVerifiedData));
+  }
+  if (params.from) qs.set('from', params.from);
+  if (params.to) qs.set('to', params.to);
+  const query = qs.toString();
+  return apiRequest<PaginatedAdminDisposalRecordsResponse>(
+    `/admin/disposal-records${query ? `?${query}` : ''}`,
+    { method: 'GET', accessToken },
+  );
+}
+
+export async function fetchAdminAnalytics(
+  accessToken: string,
+): Promise<AdminAnalyticsResponse> {
+  return apiRequest<AdminAnalyticsResponse>('/admin/analytics', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export async function fetchAdminSystemStatus(
+  accessToken: string,
+): Promise<AdminSystemStatusResponse> {
+  return apiRequest<AdminSystemStatusResponse>('/admin/system-status', {
+    method: 'GET',
+    accessToken,
+  });
 }

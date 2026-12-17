@@ -9,6 +9,10 @@ import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
 import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminRecyclersPage } from './pages/admin/AdminRecyclersPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { AdminVerificationPage } from './pages/admin/AdminVerificationPage';
 import { CitizenDashboardPage } from './pages/citizen/CitizenDashboardPage';
 import { MyRequestsPage } from './pages/citizen/MyRequestsPage';
 import { NotificationsPage } from './pages/citizen/NotificationsPage';
@@ -118,22 +122,17 @@ export function App() {
 
               <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                 <Route path="/admin" element={<AdminLayout />}>
-                  <Route
-                    index
-                    element={
-                      <PortalOverviewPage
-                        title="Admin Overview"
-                        subtitle="Monitor platform users, verify partners, manage categories, and review PostgreSQL analytics."
-                        phaseTarget="Phase 5"
-                      />
-                    }
-                  />
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route path="users" element={<AdminUsersPage />} />
+                  <Route path="recyclers" element={<AdminRecyclersPage />} />
+                  <Route path="verification" element={<AdminVerificationPage />} />
+                  <Route path="notifications" element={<NotificationsPage />} />
                   <Route
                     path="*"
                     element={
                       <PortalOverviewPage
                         title="Admin Portal Section"
-                        subtitle="This Admin Portal route is protected and ready for Phase 5 integration."
+                        subtitle="This Admin Portal route is protected and ready for Milestone 5.3 integration."
                         phaseTarget="Phase 5"
                       />
                     }

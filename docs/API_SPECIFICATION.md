@@ -257,22 +257,29 @@
 All endpoints under `/api/v1/admin/*` require `ADMIN` role (`403 FORBIDDEN` otherwise).
 
 ### `GET /api/v1/admin/users` & `PATCH /api/v1/admin/users/:id/status`
-- **Purpose:** List/filter users (`?role=&search=&isActive=`) and toggle `isActive`.
+- **Purpose:** List/filter users (`?role=&search=&isActive=&page=1&limit=20`) and toggle `isActive` (blocks self-deactivation with `400 SELF_DEACTIVATION_FORBIDDEN`).
 
 ### `POST /api/v1/admin/recyclers`
-- **Purpose:** Provision a new `RECYCLER` account (creates Supabase Auth user + `User` + `Profile` + `Partner` + `PartnerCategory` links).
-- **Request Body:** Partner details + initial recycler account email/temporary password/name + `categoryIds`.
+- **Purpose:** Provision a new `RECYCLER` account (creates Supabase Auth user + `User` + `Profile` + `Partner` + `PartnerCategory` links + notification; rolls back auth user if DB fails).
+- **Request Body:** Partner details + initial recycler account email/temporary password/name + `categoryIds` + `initialVerificationStatus`.
 
 ### `GET /api/v1/admin/partners` & `PATCH /api/v1/admin/partners/:id/verify`
-- **Purpose:** List all partners (`PENDING`, `VERIFIED`, `REJECTED`, `SUSPENDED`) and update `verificationStatus` + `verificationRemarks`.
+- **Purpose:** List all partners (`PENDING`, `VERIFIED`, `REJECTED`, `SUSPENDED`, `?isDemo=&search=`) and update `verificationStatus` + `verificationRemarks` (required when `REJECTED`/`SUSPENDED`), creating a `PARTNER_VERIFICATION` notification.
+
+### `GET /api/v1/admin/categories`, `POST /api/v1/admin/categories`, `PATCH /api/v1/admin/categories/:id`
+- **Purpose:** List active and inactive categories (`?search=&isActive=`), create new categories, or update guide instructions and `isActive` visibility (`409 CONFLICT` on duplicate name/slug).
 
 ### `GET /api/v1/admin/requests` & `GET /api/v1/admin/disposal-records`
-- **Purpose:** Monitor all platform requests and disposal records with filters (`?status=&partnerId=&categoryId=&from=&to=`).
+- **Purpose:** Monitor all platform requests and disposal records with filters (`?status=&partnerId=&categoryId=&collectionMode=&outcomeStatus=&isVerifiedData=&from=&to=&search=`).
 
 ### `GET /api/v1/admin/analytics`
 - **Purpose:** Real PostgreSQL aggregations:
-  - `totalUsers`, `totalRequests`, `pendingRequests`, `completedHandovers`, `verifiedPartners`
+  - `summary` (`totalUsers`, `activeUsers`, `citizenCount`, `recyclerCount`, `adminCount`, `totalRequests`, `pendingRequests`, `activeRequests`, `completedHandovers`, `rejectedRequests`, `cancelledRequests`, `verifiedPartners`, `pendingPartners`, `demoPartners`, `verifiedDisposalRecords`)
   - `requestsByCategory` (count per category)
+  - `requestsByStatus` (count per `RequestStatus`)
   - `monthlyTrends` (requests grouped by `YYYY-MM`)
   - `partnerActivity` (requests handled and completed per partner)
   - `methodologyNote`: explicit statement that counts reflect verified DB records only, with no extrapolated CO₂/tree claims.
+
+### `GET /api/v1/admin/system-status`
+- **Purpose:** Returns backend `NODE_ENV`, live PostgreSQL connectivity status, `supabaseConfigured` boolean, and live entity table counts (zero secrets exposed).

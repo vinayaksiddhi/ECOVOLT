@@ -56,22 +56,24 @@ All live checks were executed against the compiled `backend/dist/server.js` conn
 
 ## 4. Google Chrome Verification & Manual Authenticated Walkthrough Checklist
 
+**Chrome E2E Overall Status:** **Verified with Limitations** *(Public website, auth forms, protected-route isolation across all 3 portals, live backend/PostgreSQL data loading, and all `40/40` responsive checks verified in Chrome; authenticated in-portal interactive walkthroughs require email-confirmed `CITIZEN`, `RECYCLER`, and `ADMIN` browser sessions).*
+
 ### Verified Live in Google Chrome (`http://localhost:5173` -> `http://localhost:4000`)
 
-Executed via desktop Google Chrome (`Chrome 1440px` down to `360px` viewports) against the running Vite dev server (`http://localhost:5173`) and Express backend (`http://localhost:4000` connected to Supabase PostgreSQL):
+Executed via desktop Google Chrome (`Chrome` across `360px`, `390px`, `768px`, `1024px`, and `1440px`) against the running Vite dev server (`http://localhost:5173`) and Express backend (`http://localhost:4000` connected to Supabase PostgreSQL):
 
-- **Routes & Health:** `GET /health` returned `200 OK` (`database: "connected"`, `supabaseConfigured: true`); all 8 public/auth routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`) rendered with zero React page exceptions, zero console errors, and zero unexpected HTTP 4xx/5xx responses (fixed initial `/favicon.ico` 404 by adding `frontend/public/favicon.svg`).
+- **Routes & Health:** `GET /health` returned `200 OK` (`database: "connected"`, `supabaseConfigured: true`); all 8 public/auth routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`) rendered with zero React page exceptions, zero console errors, and zero unexpected HTTP 4xx/5xx responses (fixed initial `/favicon.ico` 404 by adding `frontend/public/favicon.svg`, and removed leftover `PortalOverviewPage` Phase-3 fallback on `/dashboard/*` in `frontend/src/App.tsx`).
 - **Live DB UI & Interactions Verified:**
-  - `/` (`360px` mobile drawer toggle verified).
-  - `/disposal-guide` (PostgreSQL categories loaded, **Batteries & Power Banks** separate pathway rendered, `Battery Pathway Only` filter toggle + `View Full Guide` detail dialog verified).
+  - `/` (`360px` mobile drawer toggle verified open & close cleanly).
+  - `/disposal-guide` (PostgreSQL categories loaded, **Batteries & Power Banks** separate pathway rendered, `Battery Pathway Only` filter toggle, `View Full Guide` detail dialog, and nonexistent-query `"No matching disposal guides"` EmptyState + `Clear Filters` recovery verified).
   - `/recyclers` (PostgreSQL partners rendered with distinct `Verified Partner` / `Demo Partner` badges, OpenStreetMap + Leaflet markers rendered with `9` tiles loaded, `List` / `Map` / `Split` switching verified, and `View Details` modal verified).
-  - `/login` (empty-submit client validation + live Supabase invalid-credential error banner `"Invalid login credentials"` verified).
-  - Unauthenticated access to `/dashboard`, `/recycler`, and `/admin` redirected cleanly to `/login`.
-- **Responsive Viewports Verified (`overflowX: false` across all `20/20` checks):** `360px`, `390px`, `768px`, `1024px`, and `1440px` across `/`, `/disposal-guide`, `/recyclers`, and `/login`.
+  - `/login`, `/register`, and `/forgot-password` (empty-submit Zod client validation verified on all 3 forms; live `/login` submit with nonexistent credentials surfaced real Supabase `400` error `"Invalid login credentials"`).
+  - **23 Protected Portal & Sub-Routes Isolated:** Unauthenticated visits to `/dashboard`, `/dashboard/raise-request`, `/dashboard/requests`, `/dashboard/notifications`, `/dashboard/profile`, `/dashboard/settings`, `/dashboard/unknown-route`, `/recycler`, `/recycler/incoming`, `/recycler/accepted`, `/recycler/schedule`, `/recycler/collection`, `/recycler/processing`, `/recycler/profile`, `/admin`, `/admin/users`, `/admin/recyclers`, `/admin/verification`, `/admin/categories`, `/admin/requests`, `/admin/disposal-records`, `/admin/analytics`, and `/admin/settings` all redirected cleanly to `/login`.
+- **Responsive Viewports Verified (`overflowX: false` across all `40/40` checks):** `360px`, `390px`, `768px`, `1024px`, and `1440px` across all `8` routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`).
 
-### Pending Authenticated Browser Walkthrough (Requires Confirmed Supabase Sessions)
+### Blocked / Pending Authenticated Browser Walkthrough (Requires Confirmed Supabase Sessions)
 
-*Reason not yet executed in Chrome:* Supabase email confirmation (`Confirm email`) remains intentionally enabled, so end-to-end authenticated UI interaction across `/dashboard/*`, `/recycler/*`, and `/admin/*` requires active signed-in browser sessions for `CITIZEN`, `RECYCLER`, and `ADMIN` accounts.
+*Exact Blocker:* Supabase email confirmation (`Confirm email`) remains intentionally enabled, and PostgreSQL currently contains `0` `CITIZEN` accounts, `0` `ADMIN` accounts, and only the `3` seeded `isDemo = true` placeholder `RECYCLER` records (`10` categories, `0` requests). Interactive Chrome E2E flows *inside* `/dashboard/*`, `/recycler/*`, and `/admin/*` therefore await pre-confirmed `CITIZEN`, `ADMIN`, and `RECYCLER` login credentials.
 
 Run the following walkthrough in Chrome once confirmed `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:
 

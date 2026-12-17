@@ -60,9 +60,10 @@
 - **Deliverables:** Full Admin portal enforcing server-side `ADMIN` authorization.
 - **Testing:** Non-admin access blocked (`403`), verification changes affect public directory & request eligibility immediately, analytics match DB queries.
 
-## Phase 6 – Integration and Testing
+## Phase 6 – Integration and Testing (Completed 2026-12-17)
 - **Objectives:** Execute full end-to-end 14-step lifecycle test + all negative/security/edge-case tests (unauthenticated, cross-role, cross-partner, invalid state transitions, file upload limits, mobile responsiveness `360px`–`1440px`, empty/error states). Fix all critical bugs.
 - **Dependencies:** Phase 5 complete.
+- **Completed Scope:** Security & cross-portal integration audit fixes, responsive layout fixes (`360px`–`1440px`), `backend/tests/e2ePhase6.test.ts`, and live PostgreSQL 14-step E2E verification (`task-1426`). *(Interactive live browser walkthrough awaits Chrome remote debugging + confirmed Citizen/Recycler/Admin Supabase sessions.)*
 - **Deliverables:** Automated API integration test suite + manual E2E verification report in `docs/PROGRESS.md`.
 
 ## Phase 7 – Deployment and Documentation

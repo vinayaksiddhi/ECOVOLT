@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 5 Complete – Ready for Phase 6 (Integration & End-to-End Testing)
+**Active Phase:** Phase 6 Complete (Automated + Live DB Audit Passed; Browser Walkthrough Gated by Session Confirmation) – Ready for Phase 7
 
 ---
 
@@ -44,13 +44,18 @@
   - **M5.2:** Added Admin DTO types (`frontend/src/types/admin.ts`), Admin API helpers (`frontend/src/lib/api.ts`), pure validation/CSV utilities (`adminUtils.ts`), `PortalShell` admin notification routing, and built `AdminDashboardPage` (`/admin`), `AdminUsersPage` (`/admin/users`), `AdminRecyclersPage` (`/admin/recyclers`), and `AdminVerificationPage` (`/admin/verification`).
   - **M5.3:** Built `AdminCategoriesPage` (`/admin/categories`), `AdminRequestsPage` & `AdminRequestDetailsPage` (`/admin/requests`, `/admin/requests/:id`), `AdminDisposalRecordsPage` (`/admin/disposal-records` with safe CSV export), `AdminAnalyticsPage` (`/admin/analytics` using Recharts + real PostgreSQL metrics & methodology notice), and `AdminSystemSettingsPage` (`/admin/settings` reading `/health` & `/admin/system-status`).
   - **M5.4:** Added frontend Admin tests (`frontend/tests/admin.test.ts`) and executed live HTTP `401` guard checks across all 12 `/api/v1/admin/*` routes + live PostgreSQL analytics, system-status, partner verification (`VERIFIED` notification), and category creation/toggle audit with full cleanup.
+- [x] **Phase 6 – Integration, End-to-End Testing & Security Audit (Completed):**
+  - **Integration & Transaction Reliability Fixes:** Synchronized `Partner.isActive` atomically inside `updateAdminUserStatus` when an admin activates/deactivates a `RECYCLER` account (`backend/src/modules/admin/admin.service.ts`), ensured Admin request cancellations record actor-accurate remarks and notify **both** Citizen and Recycler (`backend/src/modules/requests/requests.service.ts`), added `{ maxWait: 10000, timeout: 15000/20000 }` with post-transaction hydration across `admin.service.ts`, `auth.service.ts`, and `recycler.service.ts` to prevent `P2028` remote TLS pooler timeouts, and added `citizen-dashboard-requests` query invalidation on request submission (`RaiseRequestPage.tsx`).
+  - **Responsive UI Fixes (`360px`–`1440px`):** Added mobile header truncation & wrapping protection (`PortalShell.tsx`), viewport-safe modal scrolling (`Modal.tsx`), long display-name word-wrapping (`CitizenDashboardPage.tsx`), and `Notifications` link parity in `AdminLayout.tsx`.
+  - **Security & Cross-Portal E2E Suite:** Added `backend/tests/e2ePhase6.test.ts` (Helmet headers, CORS policy, disabled-account `403 ACCOUNT_DISABLED`, recycler-partner deactivation cascade, dual Admin cancellation notifications) and executed the live PostgreSQL + HTTP 14-step E2E workflow (`verify_phase6_e2e.mjs` -> `task-1426`) verifying battery category safety, foreign image rejection (`403`), unverified partner block (`422`), cross-citizen & cross-partner `403`, citizen phone masking prior to `ACCEPTED`, full 8-event `StatusHistory` + `DisposalRecord`, citizen notifications, and live Admin analytics/records parity with full temp-data cleanup.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 6:** End-to-End Integration & Security Testing.
-- [ ] **Phase 7:** Production build, deployment guide & final verification.
+- [ ] **Manual Browser E2E Walkthrough (Confirmed Sessions):** Run interactive browser E2E once confirmed `CITIZEN`, provisioned `RECYCLER`, and `ADMIN` Supabase sessions are signed in via Chrome.
+- [ ] **Phase 7:** Production build verification, deployment guide & final documentation.
 
 ## Blockers / Notes
-- **Supabase Email Confirmation:** Live Supabase Auth registration (`signUp`) succeeded and created an auth user, returning `session: null` (`EMAIL_CONFIRMATION_REQUIRED`) because email confirmation is enabled on the Supabase project. Post-confirmation login and JWT verification on `/auth/sync-profile` and `/auth/me` are verified via `4/4` backend integration tests (`backend/tests/auth.test.ts`) and will be tested live once a confirmed user signs in.
+- **Supabase Email Confirmation:** Live Supabase Auth registration (`signUp`) succeeded and created an auth user, returning `session: null` (`EMAIL_CONFIRMATION_REQUIRED`) because email confirmation is enabled on the Supabase project. Post-confirmation login and JWT verification on `/auth/sync-profile` and `/auth/me` are verified via automated tests (`backend/tests/auth.test.ts`) and will be tested live once a confirmed user signs in.
+- **Browser DevTools Connection:** Automated browser rendering probe at `http://localhost:4173` could not attach to Chrome (`DevToolsActivePort` missing / remote debugging not enabled locally); UI responsive classes (`360px`–`1440px`) and build bundles were audited directly in source and via Vite/TypeScript builds.
 
 ## Test Results Log
 - **2026-12-16 (Phase 0 & Phase 1):** Documentation review, backend `prisma generate` / `typecheck` / `lint` / `build` / `/health`, and frontend `typecheck` / `lint` / `build` / Vite dev server all passed.
@@ -116,3 +121,8 @@
   - `frontend`: `npm.cmd test` (`23/23` passing including `admin.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
   - Live Phase 5 API/DB verification (`node dist/server.js`): `GET /health` (`200`, `database: connected`), `GET /api/v1` (`phase: "Phase 5 - Admin Portal & Analytics"`), all 12 `/api/v1/admin/*` HTTP routes returned `401` without auth; live PostgreSQL verification confirmed `getAdminAnalytics` (`10` categories, real user/partner counts), `getAdminSystemStatus` (`connected`), `listAdminUsers`, `listAdminPartners`, `verifyAdminPartner` (`VERIFIED` + notification), and `createAdminCategory` / `updateAdminCategory` toggle with full cleanup.
   - Known boundary: authenticated browser E2E walkthrough across `/admin/*` awaits an active confirmed `ADMIN` Supabase session.
+- **2026-12-17 (Phase 6 – Integration, E2E & Security Audit):**
+  - `backend`: `npm.cmd test` (`28/28` passing including `e2ePhase6.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - `frontend`: `npm.cmd test` (`23/23` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+  - Live Phase 6 14-step PostgreSQL + HTTP audit (`node dist/server.js`): verified `GET /health` (`database: connected`), Helmet/CORS headers, `401` auth guard, `403` foreign image path, `422` unverified partner block, `403` cross-citizen & cross-partner isolation, citizen phone masking prior to `ACCEPTED`, full `SUBMITTED -> COMPLETED` lifecycle (`8` `StatusHistory` events, `DisposalRecord` `SAFELY_DISPOSED`, `7` notifications), Admin `requests`/`disposal-records`/`analytics` real DB parity (`+1` request, `+1` completion), and `RECYCLER` deactivation cascading `Partner.isActive = false` with full cleanup.
+  - External E2E limits: live headless Chrome walkthrough did not connect (`DevToolsActivePort` ENOENT), and interactive browser portal flows require confirmed `CITIZEN` / `RECYCLER` / `ADMIN` Supabase login sessions.

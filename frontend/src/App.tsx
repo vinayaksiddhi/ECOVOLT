@@ -8,7 +8,6 @@ import { AdminLayout } from './layouts/AdminLayout';
 import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
-import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -86,16 +85,7 @@ export function App() {
                   <Route path="notifications" element={<NotificationsPage />} />
                   <Route path="profile" element={<ProfilePage />} />
                   <Route path="settings" element={<SettingsPage />} />
-                  <Route
-                    path="*"
-                    element={
-                      <PortalOverviewPage
-                        title="Citizen Portal Section"
-                        subtitle="This Citizen Portal route is protected and ready for Phase 3 integration."
-                        phaseTarget="Phase 3"
-                      />
-                    }
-                  />
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Route>
               </Route>
 

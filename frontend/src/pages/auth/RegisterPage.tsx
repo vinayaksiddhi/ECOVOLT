@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { AlertCircle, UserPlus } from 'lucide-react';
 import { z } from 'zod';
 import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
+import { CheckEmailPanel } from '../../components/auth/CheckEmailPanel';
 import { Button, Input, useToast } from '../../components/ui';
 import { useAuth } from '../../context/useAuth';
 
@@ -30,7 +31,7 @@ export function RegisterPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [confirmationSent, setConfirmationSent] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -53,7 +54,7 @@ export function RegisterPage() {
       });
 
       if (result.requiresEmailConfirmation) {
-        setConfirmationSent(true);
+        setPendingEmail(values.email.trim());
         showToast('Account created. Check your email to verify before signing in.', 'info');
         return;
       }
@@ -95,21 +96,15 @@ export function RegisterPage() {
         </div>
       )}
 
-      {confirmationSent ? (
-        <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            <div>
-              <p className="font-semibold">Verification email sent</p>
-              <p className="mt-1 text-xs leading-relaxed">
-                Please confirm your email address via the link sent to your inbox, then sign in.
-              </p>
-            </div>
-          </div>
-          <Link to="/login" className="block">
-            <Button className="w-full">Go to Sign In</Button>
-          </Link>
-        </div>
+      {pendingEmail ? (
+        <CheckEmailPanel
+          initialEmail={pendingEmail}
+          lockEmail
+          onChangeEmail={() => {
+            setPendingEmail(null);
+            setServerError(null);
+          }}
+        />
       ) : (
         <>
           {serverError && (

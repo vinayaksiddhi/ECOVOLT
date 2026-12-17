@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, LockKeyhole } from 'lucide-react';
 import { z } from 'zod';
 import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
+import {
+  classifyVerificationError,
+  getResendCooldownRemaining,
+  RESEND_COOLDOWN_SECONDS,
+} from '../../components/auth/verificationUtils';
 import { Button, Input, useToast } from '../../components/ui';
 import { useAuth } from '../../context/useAuth';
 import { getPortalPathForRole } from '../../types/auth';
@@ -17,10 +22,14 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { signIn, isSupabaseReady } = useAuth();
+  const { signIn, resendConfirmationEmail, isSupabaseReady } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [lastResendAtMs, setLastResendAtMs] = useState<number | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [isResending, setIsResending] = useState(false);
 
   const {
     register,
@@ -30,14 +39,55 @@ export function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
+  useEffect(() => {
+    if (!lastResendAtMs) {
+      setResendCooldown(0);
+      return;
+    }
+    const tick = () => setResendCooldown(getResendCooldownRemaining(lastResendAtMs, Date.now()));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [lastResendAtMs]);
+
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
+    setUnconfirmedEmail(null);
     try {
       const user = await signIn(values.email, values.password);
       showToast('Signed in successfully.', 'success');
       navigate(getPortalPathForRole(user.role), { replace: true });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Unable to sign in.');
+      const raw = err instanceof Error ? err.message : 'Unable to sign in.';
+      const classified = classifyVerificationError(raw);
+      if (classified.kind === 'unconfirmed') {
+        setUnconfirmedEmail(values.email.trim());
+        setServerError(classified.userMessage);
+      } else {
+        setServerError(raw);
+      }
+    }
+  };
+
+  const handleResendFromLogin = async () => {
+    if (!unconfirmedEmail || isResending || resendCooldown > 0) return;
+    setIsResending(true);
+    try {
+      await resendConfirmationEmail(unconfirmedEmail);
+      const now = Date.now();
+      setLastResendAtMs(now);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      showToast(`Confirmation email sent to ${unconfirmedEmail}.`, 'success');
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : 'Unable to resend confirmation email.';
+      const classified = classifyVerificationError(raw);
+      setServerError(classified.userMessage);
+      if (classified.kind === 'rate_limited') {
+        setLastResendAtMs(Date.now());
+        setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      }
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -78,7 +128,31 @@ export function LoginPage() {
           className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{serverError}</span>
+          <div className="space-y-2">
+            <p>{serverError}</p>
+            {unconfirmedEmail && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  isLoading={isResending}
+                  disabled={resendCooldown > 0}
+                  onClick={() => void handleResendFromLogin()}
+                >
+                  {resendCooldown > 0
+                    ? `Resend Confirmation (${resendCooldown}s)`
+                    : 'Resend Confirmation Email'}
+                </Button>
+                <Link
+                  to={`/verify-email?email=${encodeURIComponent(unconfirmedEmail)}`}
+                  className="text-xs font-semibold underline"
+                >
+                  Open Verification Help
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

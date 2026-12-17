@@ -107,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: input.email,
       password: input.password,
       options: {
+        emailRedirectTo: `${window.location.origin}/verify-email`,
         data: {
           full_name: input.fullName,
         },
@@ -165,6 +166,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const resendConfirmationEmail = useCallback(async (email: string): Promise<void> => {
+    if (!supabase) {
+      throw new Error('Supabase Auth is not configured. Please check frontend/.env.');
+    }
+
+    const normalizedEmail = email.trim();
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: normalizedEmail,
+      options: {
+        emailRedirectTo: `${window.location.origin}/verify-email`,
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }, []);
+
   const refreshUser = useCallback(async () => hydrateUser(session), [hydrateUser, session]);
 
   return (
@@ -181,6 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signOut,
         requestPasswordReset,
         updatePassword,
+        resendConfirmationEmail,
         refreshUser,
       }}
     >

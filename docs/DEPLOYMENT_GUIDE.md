@@ -30,15 +30,66 @@ In Supabase Dashboard → **Project Settings → Database → Connection Strings
 
 ### 2.2 Auth & Redirect URLs
 In Supabase Dashboard → **Authentication**:
-1. Keep **Confirm email** enabled under **Providers → Email**.
+1. Keep **Confirm email** enabled under **Providers → Email** (`ON` in both development and production).
 2. Set **Site URL** to your production frontend URL (e.g., `https://ecovolt.vercel.app`).
 3. Add **Redirect URLs**:
    - `https://ecovolt.vercel.app/login`
+   - `https://ecovolt.vercel.app/verify-email`
    - `https://ecovolt.vercel.app/reset-password`
    - `http://localhost:5173/login` *(local development)*
+   - `http://localhost:5173/verify-email` *(local development)*
    - `http://localhost:5173/reset-password` *(local development)*
+4. **Branded Email Templates:** Paste the ECOVOLT HTML templates from [`docs/email-templates/`](email-templates/README.md) (`confirm-signup.html`, `invite-user.html`, `reset-password.html`) into **Authentication → Email Templates** (*Confirm signup*, *Invite user*, *Reset password*). Keep `{{ .ConfirmationURL }}` and `{{ .SiteURL }}` intact.
 
-### 2.3 Private Storage Bucket (`ewaste-images`)
+### 2.3 Email Delivery via Brevo SMTP (Custom SMTP in Supabase Dashboard)
+
+ECOVOLT delegates all transactional authentication emails (citizen signup confirmation, password recovery, and passwordless Admin/Recycler `inviteUserByEmail` invitations) exclusively to **Supabase Auth**. Because neither `backend/` nor `frontend/` connects directly to an SMTP server, **do not add SMTP passwords or Brevo API keys to `.env`, `backend/.env`, or `frontend/.env`**. All Brevo SMTP configuration lives strictly inside Brevo + the Supabase Dashboard.
+
+#### Step A — Create & Verify a Sender Identity in Brevo
+1. Sign in to **Brevo** (formerly Sendinblue) → **Senders, Domains & Dedicated IPs**:
+   - **Option 1 — Authenticate Your Custom Domain (Recommended for Production, e.g., `noreply@yourdomain.com`):**
+     1. Go to **Domains → Add a Domain** and enter your domain (e.g., `yourdomain.com`).
+     2. Add the exact DNS records shown by Brevo at your DNS provider (Cloudflare, Route53, Namecheap, etc.):
+        - **Brevo Verification Code (`TXT`):** host `@` (root domain) using the `brevo-code:...` value generated in Brevo.
+        - **DKIM (`TXT` or `CNAME`):** exact `brevo1._domainkey` / `mail._domainkey` record shown in the Brevo domain screen.
+        - **SPF (`TXT` on `@`):** include `include:spf.brevo.com` inside your single root `v=spf1 ... ~all` TXT record *(merge into any existing `v=spf1` record; never add two separate `v=spf1` TXT records on the same host)*.
+        - **DMARC (`TXT` on `_dmarc`):** e.g., `v=DMARC1; p=quarantine; rua=mailto:dmarc@yourdomain.com` (once DKIM and SPF show **Authenticated**, `p=quarantine` or `p=reject` protects deliverability).
+     3. Wait for all records in Brevo **Domains** to show **Authenticated**, then create/add a **Sender** such as `ECOVOLT <noreply@yourdomain.com>`.
+   - **Option 2 — Verify an Existing Single Sender Email (Quick Staging / No Custom Domain Yet):**
+     1. Go to **Senders → Add a Sender**, enter **From Name:** `ECOVOLT` and your verified email address, and click the confirmation email sent by Brevo.
+     2. *Deliverability note:* Reusing a personal free-webmail sender (e.g., `@gmail.com`) skips custom domain DNS records in Brevo, **but** major mailbox providers enforce strict DMARC rules against `@gmail.com` sent through external relays, so emails may be flagged as Spam or rejected in production. Move to Option 1 (authenticated domain) for production rollout.
+
+#### Step B — Retrieve Brevo SMTP Credentials
+1. In Brevo, open **Transactional → Settings → SMTP & API** (or click your profile menu → **SMTP & API → SMTP** tab).
+2. Note the **SMTP Server** (`smtp-relay.brevo.com`) and **Port** (`587`).
+3. Copy your **Login** (Brevo SMTP login identifier shown on the SMTP tab).
+4. Click **Generate a new SMTP key**, name it `ecovolt-supabase-auth`, and copy the key immediately *(never store it in Git or `.env` files)*.
+
+#### Step C — Configure Custom SMTP in Supabase Dashboard
+In Supabase Dashboard → **Authentication → Email → SMTP Settings** *(or **Project Settings → Authentication → SMTP Settings**)*:
+1. Toggle **Enable Custom SMTP** = **ON**.
+2. Fill the exact SMTP fields:
+   - **Sender email:** `<your verified Brevo sender email>` (must exactly match a verified Sender or Authenticated Domain in Brevo)
+   - **Sender name:** `ECOVOLT`
+   - **Host:** `smtp-relay.brevo.com`
+   - **Port number:** `587` *(STARTTLS)*
+   - **Username:** `<Brevo SMTP Login from Step B>`
+   - **Password:** `<Generated Brevo SMTP Key from Step B>`
+   - **Minimum interval per user:** `60` seconds *(recommended anti-abuse spacing compatible with `/admin/users/:id/resend-invite`)*
+3. Click **Save** and verify **Authentication → Rate Limits** aligns with your expected traffic.
+
+#### Free-Tier Quota & Operational Notes (Brevo + Supabase)
+- **Brevo Free Tier Limit:** Up to **300 emails/day** shared across all signup confirmations, password resets, Admin invites, Recycler invites, and resend-invite triggers. Exceeding `300/day` queues or drops emails at Brevo until the next UTC reset window.
+- **No Supabase Sandbox Limit:** Enabling Custom SMTP removes Supabase's built-in `~2 emails/hour` shared-mailer restriction and avoids Supabase's built-in sender reputation throttling.
+- **Security Guarantee:** Never disable **Confirm email**, never hardcode temporary passwords, and monitor **Brevo → Transactional → Logs / Statistics** for soft/hard bounces.
+
+#### Step D — Test Brevo SMTP Email Delivery
+After saving Custom SMTP in Supabase:
+1. **Citizen Signup Confirmation:** Submit a real inbox on `/register` → verify the dedicated **Check Your Email** view shows the registered address and 60s resend cooldown, confirm the branded ECOVOLT email arrives via Brevo (not `noreply@mail.app.supabase.io`), click **Verify My Email**, confirm `/verify-email` verifies `email_confirmed_at` with Supabase Auth, and confirm sign-in works.
+2. **Password Reset:** Request reset on `/forgot-password` → verify email arrives via Brevo, opens `/reset-password`, and updates password.
+3. **Admin & Recycler Invite (`inviteUserByEmail`):** Sign in as `ADMIN`, invite an Administrator on `/admin/admins` and a Recycler on `/admin/recyclers` → verify both emails arrive via Brevo linking to `${APP_URL}/reset-password?type=invite`, complete setup, verify onboarding states transition cleanly in `/admin/admins` and `/admin/recyclers`, and verify Brevo **Transactional Logs** show `Delivered`.
+
+### 2.4 Private Storage Bucket (`ewaste-images`)
 In Supabase Dashboard → **Storage**:
 1. Create bucket named `ewaste-images` with **Public bucket = OFF** (private).
 2. Do **not** add anonymous public read policies. All uploads and reads are mediated by the backend (`POST /api/v1/uploads/item-image`), which verifies file size (`<= 5 MB`) and JPEG/PNG/WEBP magic bytes, uploads using `SUPABASE_SERVICE_ROLE_KEY`, and issues short-lived signed URLs (`1 hour`).
@@ -165,6 +216,8 @@ After deploying both services:
 | CORS blocked in browser | `FRONTEND_URL` does not match exact origin (scheme/host/port) or has trailing slash mismatch | Set `FRONTEND_URL=https://exact-frontend-domain` (comma-separate multiple origins); redeploy backend |
 | `P1001: Can't reach database server` on `prisma migrate` | `DIRECT_URL` uses IPv6-only direct host `db.*.supabase.co:5432` from IPv4 network | Switch `DIRECT_URL` to Supabase Session Pooler connection string (port `5432`) |
 | `404` on browser refresh at `/dashboard` or `/login` | Static host lacks SPA rewrite rules | Ensure `frontend/vercel.json` (Vercel) or `frontend/public/_redirects` (Netlify) is deployed |
-| Email confirmation link points to `localhost` | Supabase **Site URL** / **Redirect URLs** not updated | Update Supabase Authentication URL configuration to production frontend domain |
+| Email confirmation link points to `localhost` | Supabase **Site URL** / **Redirect URLs** or backend `APP_URL` not updated | Update Supabase Authentication URL configuration and set `APP_URL` / `FRONTEND_URL` to exact production HTTPS origin |
+| Auth emails fail or hit `2 emails/hour` limit | Supabase Custom SMTP not enabled or Brevo SMTP key/sender invalid | Enable Custom SMTP in Supabase with `smtp-relay.brevo.com:587`, verified Brevo Sender email, Brevo SMTP Login, and dedicated SMTP Key |
+| Emails land in Spam or get DMARC rejected | Sender uses unauthenticated domain or free-webmail `From` address (e.g., `@gmail.com`) | Authenticate custom domain in Brevo with DKIM, SPF (`include:spf.brevo.com`), and DMARC TXT records |
 | `403 PARTNER_NOT_VERIFIED` for recycler | Newly created/pending partner not yet approved | Sign in as `ADMIN` → `/admin/verification` → approve partner to `VERIFIED` |
 | Image upload fails `502` / bucket error | Bucket missing or misnamed | Verify `SUPABASE_STORAGE_BUCKET=ewaste-images` exists in Supabase Storage and stays **Private** |

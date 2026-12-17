@@ -15,9 +15,9 @@ This document records the exact verification status across automated checks, liv
 | Backend Test Suite | `cd backend && npm.cmd test` | **36/36 tests passed** (0 failed, 0 skipped): Auth/RBAC & Email-Confirm Enforcement (`5`), Admin Bootstrap, Invite & Onboarding States (`6`), Categories (`2`), Partners (`2`), Uploads (`3`), Items (`1`), Lifecycle (`3`), Requests (`1`), Notifications (`2`), Recycler (`4`), Admin (`4`), Phase 6 Security & CORS/AppConfig (`3`) |
 | Backend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint`, `tsc --noEmit`, 0 errors) |
 | Backend Production Build | `npm.cmd run build` | **Passed** (`tsc -p tsconfig.json` compiles cleanly to `backend/dist/`) |
-| Frontend Test Suite | `cd frontend && npm.cmd test` | **23/23 tests passed** (0 failed, 0 skipped): API client, disposal/partners helpers, wizard schemas, request stats & timeline utils, notification helpers, profile/settings validation, recycler portal workflows, and passwordless Admin invite / onboarding badge / recycler provisioning / API error handling (`tests/admin.test.ts`) |
+| Frontend Test Suite | `cd frontend && npm.cmd test` | **27/27 tests passed** (0 failed, 0 skipped): API client, disposal/partners helpers, wizard schemas, request stats & timeline utils, notification helpers, email verification callback/error/cooldown helpers (`tests/verification.test.ts`), profile/settings validation, recycler portal workflows, and admin schemas/API error handling (`tests/admin.test.ts`) |
 | Frontend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint .`, `tsc --noEmit -p tsconfig.app.json`, 0 errors) |
-| Frontend Production Build | `npm.cmd run build` | **Passed** (`tsc -b && vite build`; chunked bundles split via `manualChunks`, all chunks `< 455 kB`, 0 warnings) |
+| Frontend Production Build | `npm.cmd run build` | **Passed** (`tsc -b && vite build`; chunked bundles split via `manualChunks`, all chunks `< 466 kB`, 0 warnings) |
 | Prisma Schema Validation | `npx.cmd prisma validate` | **Passed** (`backend/prisma/schema.prisma` valid) |
 | Git Secrets & Config Audit | `git ls-files *env*` & static grep | Zero `.env` files committed; zero `SUPABASE_SERVICE_ROLE_KEY` or secret tokens in `frontend/src/` or `frontend/dist/`; global Git identity (`Aman Kumar bhagat`) unchanged |
 
@@ -80,9 +80,9 @@ Live inspection of Supabase Auth & PostgreSQL confirmed:
 
 | Verification Area | Status | Execution Basis & Exact Notes |
 | :--- | :--- | :--- |
-| Public Website, Auth UI, Activation Page & Redirects (Chrome) | **PASS** | Executed in Google Chrome (`chrome_cdp_qa.mjs`): 10 public/auth views (including `/reset-password` and `/reset-password?type=invite`), live PostgreSQL Disposal Guide & Recycler OpenStreetMap, 24 protected routes including `/admin/admins` redirecting to `/login`, invalid-login error alert, `0` console/page/HTTP errors, `50/50` responsive checks (`360px`–`1440px`) |
+| Public Website, Auth UI, Verification Callback & Redirects (Chrome) | **PASS** | Executed in Google Chrome (`chrome_cdp_qa.mjs`): 12 public/auth views (including `/reset-password`, `/reset-password?type=invite`, `/verify-email`, and `/verify-email#error=access_denied&error_code=otp_expired`), live PostgreSQL Disposal Guide & Recycler OpenStreetMap, 24 protected routes including `/admin/admins` redirecting to `/login`, invalid-login error alert, `0` console/page/HTTP errors, `60/60` responsive checks (`360px`–`1440px`) |
 | Unauthenticated Security & Secrets Audit | **PASS** | Live HTTP probes against `http://localhost:4000` (`401 UNAUTHORIZED` verified across Citizen/Recycler/Admin endpoints including `POST /api/v1/admin/admins` & `POST /api/v1/admin/users/:id/resend-invite`), disallowed CORS origin blocked, Helmet `nosniff` present, `frontend/dist` free of service-role/DB secrets, Prisma schema valid |
-| Backend & Frontend Automated Pipelines | **PASS** | Backend (`36/36` tests, `lint`, `typecheck`, `build`) & Frontend (`23/23` tests, `lint`, `typecheck`, `build`) passed after final edits |
+| Backend & Frontend Automated Pipelines | **PASS** | Backend (`36/36` tests, `lint`, `typecheck`, `build`) & Frontend (`27/27` tests, `lint`, `typecheck`, `build`) passed after final edits |
 | Cross-Portal Lifecycle (Live PostgreSQL / Service) | **PASS** | `verify_phase6_e2e.mjs` executed full 14-step roundtrip against Supabase PostgreSQL (`COMPLETED`, `8` `StatusHistory`, `7` `Notification`, `DisposalRecord` `SAFELY_DISPOSED`, cross-user/partner `403`, unverified partner `422`, phone masking, admin analytics `+1`, cleanup) |
 | Citizen Portal Chrome E2E (`/dashboard/*`) | **BLOCKED** | Confirmed `CITIZEN` account password unavailable to automation (`Confirm email` stays enabled); Citizen API & UI helper unit tests **PASS** |
 | Admin Portal Chrome E2E (`/admin/*`) | **BLOCKED** | `0` `ADMIN` accounts exist yet in Supabase Auth / PostgreSQL (one-time `provision:admin` bootstrap + passwordless `/admin/admins`, `/admin/recyclers`, `/admin/users/:id/resend-invite`, and `EMAIL_NOT_CONFIRMED` enforcement implemented and unit-tested `36/36`; requires confirming the initial Admin email address first so email confirmation is never bypassed) |
@@ -121,10 +121,27 @@ Run the following walkthrough in Chrome once confirmed `CITIZEN`, `RECYCLER`, an
 
 ---
 
-## 5. Pending External Actions for Cloud Deployment
+## 5. Email Delivery Test Cases (Supabase Auth + Brevo SMTP)
 
-1. Set **Site URL** and production **Redirect URLs** in Supabase Authentication settings.
+*Note: Custom SMTP credentials are managed exclusively in Supabase Dashboard (`smtp-relay.brevo.com:587`); zero SMTP secrets live in ECOVOLT code or `.env` files. Live email delivery execution below awaits Brevo + Supabase Dashboard configuration by the project owner.*
+
+| Test Case | Trigger Flow | Expected Email & Application Behavior | Current Status |
+| :--- | :--- | :--- | :--- |
+| `EM-01` Citizen Signup Confirmation | `/register` (`supabase.auth.signUp`) | Email delivered via Brevo from verified `ECOVOLT` sender; unconfirmed token returns `403 EMAIL_NOT_CONFIRMED` if used before clicking link; link redirects cleanly and allows `/login` + `/dashboard` access | **PENDING EXTERNAL CONFIG** |
+| `EM-02` Password Reset Flow | `/forgot-password` (`resetPasswordForEmail`) | Email delivered via Brevo linking to `${APP_URL}/reset-password`; active recovery session saves new password and redirects into user's portal | **PENDING EXTERNAL CONFIG** |
+| `EM-03` Initial Admin Bootstrap Guard | `npm.cmd run provision:admin` | Refuses unconfirmed inbox (`EMAIL_NOT_CONFIRMED`); links first verified Supabase Auth email to PostgreSQL `ADMIN` and locks one-time script (`INITIAL_ADMIN_ALREADY_EXISTS`) | **Unit-Tested (`adminBootstrap.test.ts` PASS); Live Run PENDING** |
+| `EM-04` Subsequent Admin Invite | `/admin/admins` (`POST /api/v1/admin/admins`) | Brevo delivers invite email linking to `${APP_URL}/reset-password?type=invite`; account displays `INVITATION_SENT` until user confirms + sets password, then switches to `ACTIVE` | **PENDING EXTERNAL CONFIG** |
+| `EM-05` Recycler Invite & Approval Gate | `/admin/recyclers` (`POST /api/v1/admin/recyclers`) | Brevo delivers invite email; partner stays `VerificationStatus.PENDING` (`INVITATION_SENT` → `PENDING_ADMIN_APPROVAL` after email verify) until approved in `/admin/verification` (`APPROVED_ACTIVE`) | **PENDING EXTERNAL CONFIG** |
+| `EM-06` Resend Activation Email & Cooldown | `/admin/admins`, `/admin/users`, `/admin/recyclers` (`POST /api/v1/admin/users/:id/resend-invite`) | Re-sends invite via Brevo for unconfirmed accounts; returns `409 ALREADY_CONFIRMED` after email verification; respects Supabase minimum interval (`60s`) | **PENDING EXTERNAL CONFIG** |
+| `EM-07` Brevo Deliverability & Logs Audit | Brevo **Transactional → Logs** | All test messages show `Delivered` (no `Hard bounce` / `Blocked`); verified domain DKIM/SPF/DMARC pass (or verified single-sender accepted on staging) | **PENDING EXTERNAL CONFIG** |
+| `EM-08` Expired / Invalid Link & Rate-Limit Feedback | `/verify-email`, `/register`, `/login` | `/verify-email` checks actual `getUser()`/`email_confirmed_at` (never faking confirmation); displays expired/invalid link UI, unconfirmed-login recovery with 60s resend cooldown, and structured rate-limit messages | **Unit-Tested (`verification.test.ts` `4/4` PASS) & Chrome UI Rendered (`60/60`); Live Token Expiry PENDING** |
+
+---
+
+## 6. Pending External Actions for Cloud Deployment
+
+1. Set **Site URL**, **Redirect URLs** (`/login`, `/verify-email`, `/reset-password`), paste the ECOVOLT HTML templates (`docs/email-templates/`), and configure **Brevo Custom SMTP** (`smtp-relay.brevo.com:587`) in Supabase Authentication settings (and verify sender / domain DNS records in Brevo).
 2. Confirm private `ewaste-images` bucket in Supabase Storage.
-3. Deploy `backend/` to Render / Railway / Fly.io with production env vars (`FRONTEND_URL` set to deployed frontend origin, `DIRECT_URL` using session pooler if needed for IPv4 migration runners) and run `npm run prisma:deploy` + `npm run prisma:seed`.
+3. Deploy `backend/` to Render / Railway / Fly.io with production env vars (`APP_URL` and `FRONTEND_URL` set to deployed frontend HTTPS origin, `DIRECT_URL` using session pooler if needed for IPv4 migration runners) and run `npm run prisma:deploy` + `npm run prisma:seed`.
 4. Deploy `frontend/` to Vercel / Netlify with `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
-5. Provision the initial `ADMIN` record using the SQL runbook in `docs/DEPLOYMENT_GUIDE.md`.
+5. Provision the initial `ADMIN` record using the `provision:admin` runbook in [`docs/DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) and execute live inbox verification for `EM-01`–`EM-08`.

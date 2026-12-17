@@ -36,6 +36,7 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { AboutPage } from './pages/public/AboutPage';
 import { DisposalGuidePage } from './pages/public/DisposalGuidePage';
 import { HowItWorksPage } from './pages/public/HowItWorksPage';
@@ -72,6 +73,7 @@ export function App() {
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 </Route>
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={['CITIZEN']} />}>

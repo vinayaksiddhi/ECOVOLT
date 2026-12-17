@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { BadgeTone } from '../ui/Badge.tsx';
+import type { AccountOnboardingState } from '../../types/admin.ts';
 import type { UserRole } from '../../types/auth.ts';
 import type { PartnerVerificationStatus } from '../../types/partner.ts';
 
@@ -8,6 +9,57 @@ export const USER_ROLE_META: Record<UserRole, { label: string; tone: BadgeTone }
   RECYCLER: { label: 'Recycler', tone: 'info' },
   ADMIN: { label: 'Admin', tone: 'warning' },
 };
+
+export const ONBOARDING_STATE_META: Record<
+  AccountOnboardingState,
+  { label: string; tone: BadgeTone; description: string }
+> = {
+  INVITATION_SENT: {
+    label: 'Invitation Sent',
+    tone: 'info',
+    description: 'Supabase activation link sent; awaiting inbox confirmation.',
+  },
+  PENDING_EMAIL_CONFIRMATION: {
+    label: 'Email Pending Confirmation',
+    tone: 'warning',
+    description: 'User has not completed email verification yet.',
+  },
+  PENDING_ADMIN_APPROVAL: {
+    label: 'Email Confirmed • Pending Approval',
+    tone: 'warning',
+    description: 'Email confirmed; partner requires Admin approval before going live.',
+  },
+  APPROVED_ACTIVE: {
+    label: 'Approved & Active',
+    tone: 'success',
+    description: 'Email confirmed and partner verified for requests.',
+  },
+  REJECTED_OR_INACTIVE: {
+    label: 'Rejected / Inactive',
+    tone: 'danger',
+    description: 'Partner is rejected, suspended, or deactivated.',
+  },
+  ACTIVE: {
+    label: 'Confirmed & Active',
+    tone: 'success',
+    description: 'Email verified and account active.',
+  },
+  DISABLED: {
+    label: 'Disabled',
+    tone: 'danger',
+    description: 'Account access is disabled by an administrator.',
+  },
+};
+
+export const inviteAdminFormSchema = z.object({
+  email: z.string().trim().email('Valid email address is required').max(255),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(120),
+  phone: z.string().trim().max(20).optional().or(z.literal('')),
+  city: z.string().trim().max(100).optional().or(z.literal('')),
+  state: z.string().trim().max(100).optional().or(z.literal('')),
+});
+
+export type InviteAdminFormValues = z.infer<typeof inviteAdminFormSchema>;
 
 export function slugifyCategoryName(name: string): string {
   return name
@@ -33,10 +85,6 @@ export function buildCsvDocument(headers: string[], rows: unknown[][]): string {
 export const provisionRecyclerFormSchema = z
   .object({
     email: z.string().trim().email('Valid operator email is required').max(255),
-    temporaryPassword: z
-      .string()
-      .min(8, 'Temporary password must be at least 8 characters')
-      .max(128),
     fullName: z.string().trim().min(2, 'Operator full name is required').max(120),
     organizationName: z.string().trim().min(2, 'Organisation name is required').max(180),
     registrationNumber: z.string().trim().max(100),
@@ -49,7 +97,6 @@ export const provisionRecyclerFormSchema = z
     serviceAreasText: z.string().trim().max(500),
     supportsPickup: z.boolean(),
     supportsDropoff: z.boolean(),
-    initialVerificationStatus: z.enum(['VERIFIED', 'PENDING']),
     verificationRemarks: z.string().trim().max(500),
   })
   .refine((data) => data.supportsPickup || data.supportsDropoff, {

@@ -9,6 +9,7 @@ import { AdminLayout } from './layouts/AdminLayout';
 import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
+import { AdminAdminsPage } from './pages/admin/AdminAdminsPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -121,6 +122,7 @@ export function App() {
               <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboardPage />} />
+                  <Route path="admins" element={<AdminAdminsPage />} />
                   <Route path="users" element={<AdminUsersPage />} />
                   <Route path="recyclers" element={<AdminRecyclersPage />} />
                   <Route path="verification" element={<AdminVerificationPage />} />

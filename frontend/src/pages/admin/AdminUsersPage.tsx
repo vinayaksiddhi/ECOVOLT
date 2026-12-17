@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  Mail,
   RefreshCw,
   Search,
   UserCheck,
+  UserCog,
   UserX,
   Users,
 } from 'lucide-react';
-import { USER_ROLE_META } from '../../components/admin/adminUtils';
+import { ONBOARDING_STATE_META, USER_ROLE_META } from '../../components/admin/adminUtils';
 import { formatDisplayDate } from '../../components/citizen/requestUtils';
 import {
   Badge,
@@ -22,7 +25,12 @@ import {
   useToast,
 } from '../../components/ui';
 import { useAuth } from '../../context/useAuth';
-import { ApiError, fetchAdminUsers, updateAdminUserStatus } from '../../lib/api';
+import {
+  ApiError,
+  fetchAdminUsers,
+  resendAdminInvite,
+  updateAdminUserStatus,
+} from '../../lib/api';
 import type { AdminUserRow } from '../../types/admin';
 import type { UserRole } from '../../types/auth';
 
@@ -38,6 +46,7 @@ export function AdminUsersPage() {
 
   const [confirmTarget, setConfirmTarget] = useState<AdminUserRow | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   const usersQuery = useQuery({
     queryKey: ['admin-users', page, roleFilter, activeFilter, search.trim()],
@@ -83,13 +92,42 @@ export function AdminUsersPage() {
     }
   };
 
+  const handleResendInvite = async (row: AdminUserRow) => {
+    if (!accessToken || resendingId) return;
+    setResendingId(row.id);
+    try {
+      const res = await resendAdminInvite(accessToken, row.id);
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      showToast(`Activation email re-sent to ${res.email}.`, 'success');
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Unable to resend invitation email.';
+      showToast(msg, 'error');
+    } finally {
+      setResendingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-charcoal-900">User Management</h2>
-        <p className="mt-1 text-sm text-charcoal-600">
-          Inspect Citizen, Recycler, and Administrator accounts and manage active access status.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-charcoal-900">User Management</h2>
+          <p className="mt-1 text-sm text-charcoal-600">
+            Inspect Citizen, Recycler, and Administrator accounts, verification states, and access
+            status.
+          </p>
+        </div>
+        <Link to="/admin/admins">
+          <Button variant="outline" size="sm">
+            <UserCog className="h-4 w-4" />
+            Manage Administrators
+          </Button>
+        </Link>
       </div>
 
       <Card className="grid gap-3 md:grid-cols-4">
@@ -186,6 +224,11 @@ export function AdminUsersPage() {
               <tbody className="divide-y divide-surface-border bg-white">
                 {users.map((row) => {
                   const roleMeta = USER_ROLE_META[row.role];
+                  const onboardingMeta = row.authStatus
+                    ? ONBOARDING_STATE_META[row.authStatus.onboardingState]
+                    : null;
+                  const canResend =
+                    Boolean(row.authStatus) && !row.authStatus?.emailConfirmed && !row.isDemo;
                   const isSelf = currentUser?.id === row.id;
                   return (
                     <tr key={row.id} className="hover:bg-surface-canvas/60">
@@ -222,34 +265,56 @@ export function AdminUsersPage() {
                           : '—'}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge tone={row.isActive ? 'success' : 'danger'}>
-                          {row.isActive ? 'Active' : 'Disabled'}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {onboardingMeta ? (
+                            <Badge tone={onboardingMeta.tone}>{onboardingMeta.label}</Badge>
+                          ) : (
+                            <Badge tone={row.isActive ? 'success' : 'danger'}>
+                              {row.isActive ? 'Active' : 'Disabled'}
+                            </Badge>
+                          )}
+                          {onboardingMeta && !row.isActive && (
+                            <Badge tone="danger">Disabled</Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Button
-                          size="sm"
-                          variant={row.isActive ? 'outline' : 'primary'}
-                          disabled={isSelf && row.isActive}
-                          title={
-                            isSelf && row.isActive
-                              ? 'Administrators cannot deactivate their own account'
-                              : undefined
-                          }
-                          onClick={() => setConfirmTarget(row)}
-                        >
-                          {row.isActive ? (
-                            <>
-                              <UserX className="h-3.5 w-3.5" />
-                              Deactivate
-                            </>
-                          ) : (
-                            <>
-                              <UserCheck className="h-3.5 w-3.5" />
-                              Activate
-                            </>
+                        <div className="flex justify-end gap-2">
+                          {canResend && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              isLoading={resendingId === row.id}
+                              onClick={() => void handleResendInvite(row)}
+                            >
+                              <Mail className="h-3.5 w-3.5" />
+                              Resend Invite
+                            </Button>
                           )}
-                        </Button>
+                          <Button
+                            size="sm"
+                            variant={row.isActive ? 'outline' : 'primary'}
+                            disabled={isSelf && row.isActive}
+                            title={
+                              isSelf && row.isActive
+                                ? 'Administrators cannot deactivate their own account'
+                                : undefined
+                            }
+                            onClick={() => setConfirmTarget(row)}
+                          >
+                            {row.isActive ? (
+                              <>
+                                <UserX className="h-3.5 w-3.5" />
+                                Deactivate
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5" />
+                                Activate
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );

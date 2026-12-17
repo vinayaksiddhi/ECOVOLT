@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  ONBOARDING_STATE_META,
   verifyPartnerFormSchema,
   type VerifyPartnerFormValues,
 } from '../../components/admin/adminUtils';
@@ -203,6 +204,9 @@ export function AdminVerificationPage() {
         <div className="space-y-3">
           {partners.map((partner) => {
             const meta = VERIFICATION_STATUS_META[partner.verificationStatus];
+            const onboardingMeta = partner.authStatus
+              ? ONBOARDING_STATE_META[partner.authStatus.onboardingState]
+              : null;
             return (
               <Card key={partner.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -212,6 +216,9 @@ export function AdminVerificationPage() {
                         {partner.organizationName}
                       </h3>
                       <Badge tone={meta.tone}>{meta.label}</Badge>
+                      {onboardingMeta && (
+                        <Badge tone={onboardingMeta.tone}>{onboardingMeta.label}</Badge>
+                      )}
                       {partner.isDemo && <Badge tone="info">Demo Partner</Badge>}
                     </div>
                     <p className="text-xs text-charcoal-600">

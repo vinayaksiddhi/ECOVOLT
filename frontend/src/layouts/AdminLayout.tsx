@@ -8,12 +8,14 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
+  UserCog,
   Users,
 } from 'lucide-react';
 import { PortalShell, type PortalNavItem } from './PortalShell';
 
 const adminNavItems: PortalNavItem[] = [
   { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+  { to: '/admin/admins', label: 'Administrators', icon: <UserCog className="h-4 w-4" /> },
   { to: '/admin/users', label: 'User Management', icon: <Users className="h-4 w-4" /> },
   { to: '/admin/recyclers', label: 'Recycler Management', icon: <Building2 className="h-4 w-4" /> },
   { to: '/admin/verification', label: 'Partner Verification', icon: <ShieldCheck className="h-4 w-4" /> },

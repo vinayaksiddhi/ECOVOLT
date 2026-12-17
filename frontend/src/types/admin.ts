@@ -3,6 +3,22 @@ import type { ItemCondition } from './item.ts';
 import type { PartnerVerificationStatus, PublicPartnerCategory } from './partner.ts';
 import type { CollectionMode, DisposalOutcome, RequestStatus } from './request.ts';
 
+export type AccountOnboardingState =
+  | 'INVITATION_SENT'
+  | 'PENDING_EMAIL_CONFIRMATION'
+  | 'PENDING_ADMIN_APPROVAL'
+  | 'APPROVED_ACTIVE'
+  | 'REJECTED_OR_INACTIVE'
+  | 'ACTIVE'
+  | 'DISABLED';
+
+export interface AccountAuthStatus {
+  emailConfirmed: boolean;
+  invitedAt: string | null;
+  lastSignInAt: string | null;
+  onboardingState: AccountOnboardingState;
+}
+
 export interface AdminUserRow {
   id: string;
   email: string;
@@ -10,6 +26,7 @@ export interface AdminUserRow {
   isActive: boolean;
   isDemo: boolean;
   createdAt: string;
+  authStatus?: AccountAuthStatus;
   profile: {
     fullName: string;
     phone: string | null;
@@ -75,6 +92,7 @@ export interface AdminPartnerRow {
     requestCount: number;
     disposalRecordCount: number;
   };
+  authStatus?: AccountAuthStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,9 +107,27 @@ export interface PaginatedAdminPartnersResponse {
   };
 }
 
+export interface InviteAdminPayload {
+  email: string;
+  fullName: string;
+  phone?: string | null;
+  city?: string | null;
+  state?: string | null;
+}
+
+export interface ProvisionAdminResponse {
+  user: AdminUserRow;
+  invitationSent: boolean;
+}
+
+export interface ResendInviteResponse {
+  resent: boolean;
+  email: string;
+  invitedAt: string | null;
+}
+
 export interface ProvisionRecyclerPayload {
   email: string;
-  temporaryPassword: string;
   fullName: string;
   organizationName: string;
   registrationNumber?: string | null;
@@ -107,7 +143,6 @@ export interface ProvisionRecyclerPayload {
   supportsDropoff: boolean;
   operatingHours?: string | null;
   categoryIds: string[];
-  initialVerificationStatus: 'PENDING' | 'VERIFIED';
   verificationRemarks?: string | null;
 }
 

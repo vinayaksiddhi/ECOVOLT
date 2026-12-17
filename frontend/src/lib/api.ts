@@ -6,11 +6,14 @@ import type {
   AdminUserRow,
   AdminPartnerRow,
   CreateAdminCategoryPayload,
+  InviteAdminPayload,
   PaginatedAdminDisposalRecordsResponse,
   PaginatedAdminPartnersResponse,
   PaginatedAdminRequestsResponse,
   PaginatedAdminUsersResponse,
+  ProvisionAdminResponse,
   ProvisionRecyclerPayload,
+  ResendInviteResponse,
   UpdateAdminCategoryPayload,
   VerifyPartnerPayload,
 } from '../types/admin';
@@ -532,6 +535,30 @@ export async function fetchAdminUsers(
   return apiRequest<PaginatedAdminUsersResponse>(
     `/admin/users${query ? `?${query}` : ''}`,
     { method: 'GET', accessToken },
+  );
+}
+
+export async function provisionAdminAccount(
+  accessToken: string,
+  payload: InviteAdminPayload,
+): Promise<ProvisionAdminResponse> {
+  return apiRequest<ProvisionAdminResponse>('/admin/admins', {
+    method: 'POST',
+    accessToken,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function resendAdminInvite(
+  accessToken: string,
+  userId: string,
+): Promise<ResendInviteResponse> {
+  return apiRequest<ResendInviteResponse>(
+    `/admin/users/${encodeURIComponent(userId)}/resend-invite`,
+    {
+      method: 'POST',
+      accessToken,
+    },
   );
 }
 

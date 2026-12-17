@@ -2,16 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   BatteryCharging,
   Building2,
+  Mail,
   MapPin,
   Plus,
   RefreshCw,
   Search,
+  ShieldCheck,
 } from 'lucide-react';
 import {
+  ONBOARDING_STATE_META,
   provisionRecyclerFormSchema,
   type ProvisionRecyclerFormValues,
 } from '../../components/admin/adminUtils';
@@ -35,7 +39,9 @@ import {
   fetchAdminPartners,
   fetchCategories,
   provisionAdminRecycler,
+  resendAdminInvite,
 } from '../../lib/api';
+import type { AdminPartnerRow } from '../../types/admin';
 import type { PartnerVerificationStatus } from '../../types/partner';
 
 export function AdminRecyclersPage() {
@@ -55,6 +61,7 @@ export function AdminRecyclersPage() {
     longitude: null,
   });
   const [provisionError, setProvisionError] = useState<string | null>(null);
+  const [resendingUserId, setResendingUserId] = useState<string | null>(null);
   const lockRef = useRef(false);
 
   const partnersQuery = useQuery({
@@ -88,7 +95,6 @@ export function AdminRecyclersPage() {
     resolver: zodResolver(provisionRecyclerFormSchema),
     defaultValues: {
       email: '',
-      temporaryPassword: '',
       fullName: '',
       organizationName: '',
       registrationNumber: '',
@@ -101,7 +107,6 @@ export function AdminRecyclersPage() {
       serviceAreasText: 'Yelahanka, Bengaluru',
       supportsPickup: true,
       supportsDropoff: true,
-      initialVerificationStatus: 'VERIFIED',
       verificationRemarks: '',
     },
   });
@@ -136,7 +141,6 @@ export function AdminRecyclersPage() {
     try {
       await provisionAdminRecycler(accessToken, {
         email: values.email.trim(),
-        temporaryPassword: values.temporaryPassword,
         fullName: values.fullName.trim(),
         organizationName: values.organizationName.trim(),
         registrationNumber: values.registrationNumber.trim() || null,
@@ -152,7 +156,6 @@ export function AdminRecyclersPage() {
         supportsDropoff: values.supportsDropoff,
         operatingHours: values.operatingHours.trim() || null,
         categoryIds: selectedCategoryIds,
-        initialVerificationStatus: values.initialVerificationStatus,
         verificationRemarks: values.verificationRemarks.trim() || null,
       });
 
@@ -162,7 +165,10 @@ export function AdminRecyclersPage() {
         queryClient.invalidateQueries({ queryKey: ['admin-analytics'] }),
         queryClient.invalidateQueries({ queryKey: ['partners'] }),
       ]);
-      showToast(`Recycler account for ${values.organizationName.trim()} provisioned.`, 'success');
+      showToast(
+        `Invitation email sent for ${values.organizationName.trim()}. Verify partner after email confirmation.`,
+        'success',
+      );
       reset();
       setSelectedCategoryIds([]);
       setCoords({ latitude: null, longitude: null });
@@ -178,6 +184,29 @@ export function AdminRecyclersPage() {
       showToast(msg, 'error');
     } finally {
       lockRef.current = false;
+    }
+  };
+
+  const handleResendInvite = async (partner: AdminPartnerRow) => {
+    if (!accessToken || resendingUserId) return;
+    setResendingUserId(partner.owner.id);
+    try {
+      const res = await resendAdminInvite(accessToken, partner.owner.id);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-partners'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+      ]);
+      showToast(`Activation email re-sent to ${res.email}.`, 'success');
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Unable to resend invitation email.';
+      showToast(msg, 'error');
+    } finally {
+      setResendingUserId(null);
     }
   };
 
@@ -283,6 +312,13 @@ export function AdminRecyclersPage() {
         <div className="space-y-3">
           {partners.map((partner) => {
             const verMeta = VERIFICATION_STATUS_META[partner.verificationStatus];
+            const onboardingMeta = partner.authStatus
+              ? ONBOARDING_STATE_META[partner.authStatus.onboardingState]
+              : null;
+            const canResend =
+              Boolean(partner.authStatus) &&
+              !partner.authStatus?.emailConfirmed &&
+              !partner.isDemo;
             return (
               <Card key={partner.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -292,6 +328,9 @@ export function AdminRecyclersPage() {
                         {partner.organizationName}
                       </h3>
                       <Badge tone={verMeta.tone}>{verMeta.label}</Badge>
+                      {onboardingMeta && (
+                        <Badge tone={onboardingMeta.tone}>{onboardingMeta.label}</Badge>
+                      )}
                       {partner.isDemo && <Badge tone="info">Demo Record</Badge>}
                       {!partner.owner.isActive && <Badge tone="danger">Account Disabled</Badge>}
                     </div>
@@ -305,19 +344,45 @@ export function AdminRecyclersPage() {
                     </p>
                   </div>
 
-                  <div className="text-right text-xs text-charcoal-600">
-                    <p>
-                      Requests: <strong className="text-charcoal-900">{partner.stats.requestCount}</strong>
-                    </p>
-                    <p>
-                      Handovers:{' '}
-                      <strong className="text-charcoal-900">{partner.stats.disposalRecordCount}</strong>
-                    </p>
-                    <p className="mt-1">
-                      {partner.supportsPickup ? 'Pickup' : ''}
-                      {partner.supportsPickup && partner.supportsDropoff ? ' • ' : ''}
-                      {partner.supportsDropoff ? 'Drop-off' : ''}
-                    </p>
+                  <div className="flex flex-col items-end gap-2 text-right text-xs text-charcoal-600">
+                    <div>
+                      <p>
+                        Requests:{' '}
+                        <strong className="text-charcoal-900">{partner.stats.requestCount}</strong>
+                      </p>
+                      <p>
+                        Handovers:{' '}
+                        <strong className="text-charcoal-900">
+                          {partner.stats.disposalRecordCount}
+                        </strong>
+                      </p>
+                      <p className="mt-1">
+                        {partner.supportsPickup ? 'Pickup' : ''}
+                        {partner.supportsPickup && partner.supportsDropoff ? ' • ' : ''}
+                        {partner.supportsDropoff ? 'Drop-off' : ''}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {canResend && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          isLoading={resendingUserId === partner.owner.id}
+                          onClick={() => void handleResendInvite(partner)}
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          Resend Invite
+                        </Button>
+                      )}
+                      {partner.verificationStatus === 'PENDING' && (
+                        <Link to="/admin/verification">
+                          <Button size="sm" variant="outline">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            Review Approval
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -364,25 +429,26 @@ export function AdminRecyclersPage() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         size="lg"
-        title="Provision New Recycler Account"
-        description="Creates a confirmed Supabase Auth RECYCLER user, PostgreSQL User/Profile/Partner records, and category links."
+        title="Invite New Recycler Partner"
+        description="Sends a Supabase activation link to the operator. New partners remain Pending Approval until email verification and Admin approval."
       >
         <form
           onSubmit={(e) => void handleSubmit(onSubmit)(e)}
           className="max-h-[75vh] space-y-4 overflow-y-auto pr-1"
         >
+          <div className="rounded-lg border border-forest-100 bg-forest-50/70 px-3 py-2.5 text-xs text-forest-950">
+            <strong>Invitation &amp; Verification Policy:</strong> No temporary password is created.
+            The operator confirms their email and sets a password via{' '}
+            <code>/reset-password</code>, then waits for explicit approval in{' '}
+            <strong>Partner Verification</strong> before becoming eligible for requests.
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Login Email"
+              label="Operator Login Email"
               type="email"
               error={errors.email?.message}
               {...register('email')}
-            />
-            <Input
-              label="Temporary Password"
-              type="password"
-              error={errors.temporaryPassword?.message}
-              {...register('temporaryPassword')}
             />
             <Input
               label="Operator Full Name"
@@ -400,11 +466,13 @@ export function AdminRecyclersPage() {
               error={errors.registrationNumber?.message}
               {...register('registrationNumber')}
             />
-            <Input
-              label="Facility Contact Phone"
-              error={errors.phone?.message}
-              {...register('phone')}
-            />
+            <div className="sm:col-span-2">
+              <Input
+                label="Facility Contact Phone"
+                error={errors.phone?.message}
+                {...register('phone')}
+              />
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
@@ -437,17 +505,9 @@ export function AdminRecyclersPage() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Select
-              label="Initial Verification Status"
-              options={[
-                { value: 'VERIFIED', label: 'Verified Immediately' },
-                { value: 'PENDING', label: 'Pending Review' },
-              ]}
-              error={errors.initialVerificationStatus?.message}
-              {...register('initialVerificationStatus')}
-            />
-            <div className="flex flex-col justify-end gap-2 rounded-lg border border-surface-border bg-surface-canvas px-3 py-2.5">
+          <div className="rounded-lg border border-surface-border bg-surface-canvas px-3 py-2.5">
+            <p className="mb-2 text-xs font-semibold text-charcoal-800">Supported Collection Modes</p>
+            <div className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 text-xs font-medium text-charcoal-800">
                 <input
                   type="checkbox"
@@ -464,10 +524,10 @@ export function AdminRecyclersPage() {
                 />
                 Supports Facility Drop-off
               </label>
-              {errors.supportsPickup && (
-                <p className="text-[11px] text-red-700">{errors.supportsPickup.message}</p>
-              )}
             </div>
+            {errors.supportsPickup && (
+              <p className="mt-1 text-[11px] text-red-700">{errors.supportsPickup.message}</p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -535,7 +595,7 @@ export function AdminRecyclersPage() {
               Cancel
             </Button>
             <Button type="submit" size="sm" isLoading={isSubmitting}>
-              Provision Recycler Account
+              Send Recycler Invitation
             </Button>
           </div>
         </form>

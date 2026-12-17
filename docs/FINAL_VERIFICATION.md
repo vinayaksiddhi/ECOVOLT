@@ -71,25 +71,44 @@ Executed via desktop Google Chrome (`Chrome` across `360px`, `390px`, `768px`, `
   - **23 Protected Portal & Sub-Routes Isolated:** Unauthenticated visits to `/dashboard`, `/dashboard/raise-request`, `/dashboard/requests`, `/dashboard/notifications`, `/dashboard/profile`, `/dashboard/settings`, `/dashboard/unknown-route`, `/recycler`, `/recycler/incoming`, `/recycler/accepted`, `/recycler/schedule`, `/recycler/collection`, `/recycler/processing`, `/recycler/profile`, `/admin`, `/admin/users`, `/admin/recyclers`, `/admin/verification`, `/admin/categories`, `/admin/requests`, `/admin/disposal-records`, `/admin/analytics`, and `/admin/settings` all redirected cleanly to `/login`.
 - **Responsive Viewports Verified (`overflowX: false` across all `40/40` checks, including strict `360px` and `390px` parity):** `360px`, `390px`, `768px`, `1024px`, and `1440px` across all `8` routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`).
 
-### Blocked / Pending Authenticated Browser Walkthrough (Requires Confirmed Supabase Sessions)
+### Blocked / Pending Authenticated Browser Walkthrough (Honest Status Matrix)
 
-*Exact Blocker:* Supabase email confirmation (`Confirm email`) remains intentionally enabled, and PostgreSQL currently contains `0` `CITIZEN` accounts, `0` `ADMIN` accounts, and only the `3` seeded `isDemo = true` placeholder `RECYCLER` records (`10` categories, `0` requests). Interactive Chrome E2E flows *inside* `/dashboard/*`, `/recycler/*`, and `/admin/*` therefore await pre-confirmed `CITIZEN`, `ADMIN`, and `RECYCLER` login credentials.
+Live inspection of Supabase Auth & PostgreSQL confirmed:
+- **Supabase Auth:** `1` confirmed `CITIZEN` account exists (registered via the live platform; password credentials are private and unavailable to automation), `0` `ADMIN` accounts exist, and `0` login-enabled `RECYCLER` accounts exist (`Confirm email` remains enabled).
+- **PostgreSQL:** `1` active `CITIZEN` (`isDemo = false`), `3` seeded `RECYCLER` demo placeholders (`isDemo = true`, no Supabase Auth login), `10` categories (`ewaste_categories`), and `0` live `EwasteRequest` records.
+
+| Verification Area | Status | Execution Basis & Exact Notes |
+| :--- | :--- | :--- |
+| Public Website, Auth UI & Redirects (Chrome) | **PASS** | Executed in Google Chrome (`chrome_cdp_qa.mjs`): 8 public/auth routes, live PostgreSQL Disposal Guide & Recycler OpenStreetMap, 23 protected routes redirecting to `/login`, invalid-login error alert, `0` console/page/HTTP errors, `40/40` responsive checks (`360px`–`1440px`) |
+| Unauthenticated Security & Secrets Audit | **PASS** | Live HTTP probes against `http://localhost:4000` (`12/12` Citizen/Recycler/Admin endpoints returned `401`), disallowed CORS origin blocked, Helmet `nosniff` present, `frontend/dist` free of service-role/DB secrets, Prisma schema valid |
+| Backend & Frontend Automated Pipelines | **PASS** | Backend (`29/29` tests, `lint`, `typecheck`, `build`) & Frontend (`23/23` tests, `lint`, `typecheck`, `build`) passed after final edits |
+| Cross-Portal Lifecycle (Live PostgreSQL / Service) | **PASS** | `verify_phase6_e2e.mjs` executed full 14-step roundtrip against Supabase PostgreSQL (`COMPLETED`, `8` `StatusHistory`, `7` `Notification`, `DisposalRecord` `SAFELY_DISPOSED`, cross-user/partner `403`, unverified partner `422`, phone masking, admin analytics `+1`, cleanup) |
+| Citizen Portal Chrome E2E (`/dashboard/*`) | **BLOCKED** | Confirmed `CITIZEN` account password unavailable to automation (`Confirm email` stays enabled); Citizen API & UI helper unit tests **PASS** |
+| Admin Portal Chrome E2E (`/admin/*`) | **BLOCKED** | `0` `ADMIN` accounts exist in Supabase Auth / PostgreSQL; Admin API & RBAC unit/live DB verification **PASS** |
+| Recycler Portal Chrome E2E (`/recycler/*`) | **BLOCKED** | `0` confirmed login-enabled `RECYCLER` accounts exist; Recycler API & lifecycle unit/live DB verification **PASS** |
+| Full Cross-Portal Workflow in Chrome UI | **BLOCKED** | Requires active interactive Chrome logins across `CITIZEN`, `ADMIN`, and `RECYCLER` accounts |
+| Authenticated Mobile/Tablet Overflow Audit (Chrome) | **NOT TESTED** | Pending active signed-in browser sessions inside `/dashboard/*`, `/recycler/*`, and `/admin/*` |
+
+#### Safe Test-Account Setup Procedure (Zero Security Bypass)
+
+To run the authenticated Chrome walkthrough interactively while keeping `Confirm email` and backend RBAC active:
+
+1. **Citizen Account:** Sign in using your confirmed Citizen account on `http://localhost:5173/login` (or register another Citizen via `/register` and click the verification link in its email inbox).
+2. **Administrator Account:** Register or create a user in Supabase Auth, verify its email via inbox confirmation, and promote it in **Supabase SQL Editor** using the documented SQL snippet in Section 4 of [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) (`role = 'ADMIN'`).
+3. **Recycler Account:** Sign in as `ADMIN` at `http://localhost:5173/login` -> navigate to `/admin/recyclers` -> fill **Provision New Recycler** (creating a Supabase Auth user + linked `Partner`) and confirm/approve it in `/admin/verification`.
 
 Run the following walkthrough in Chrome once confirmed `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:
 
-1. **Registration & Citizen Login (`/register`, `/login`):**
-   - [ ] Register a citizen on `/register`, confirm email via inbox link, and sign in via `/login` → confirm redirect to `/dashboard`.
-2. **Citizen Portal (`/dashboard/*`):**
-   - [ ] Update profile on `/dashboard/profile` and verify persistence across browser refresh (`F5`).
-   - [ ] Complete all 5 steps of `/dashboard/raise-request` including JPG/PNG upload and Leaflet click-to-pin, and confirm `ECY-...` reference appears.
-   - [ ] Verify request appears on `/dashboard` and `/dashboard/requests`, open `/dashboard/requests/:id`, and test early cancellation (`Submit` new item -> `Cancel`).
-3. **Admin Provisioning & Verification (`/admin/*`):**
-   - [ ] Sign in as `ADMIN` (see Section 4 of `DEPLOYMENT_GUIDE.md` for initial setup).
-   - [ ] Provision a new `RECYCLER` account via `/admin/recyclers`, verify pending/verified toggle in `/admin/verification`, and inspect real DB charts on `/admin/analytics` and CSV export on `/admin/disposal-records`.
-4. **Recycler Operations (`/recycler/*`):**
-   - [ ] Sign in as the provisioned `RECYCLER`, accept a Citizen request in `/recycler/incoming`, schedule pickup in `/recycler/accepted` / `/recycler/schedule`, confirm handover & disposal log in `/recycler/collection` / `/recycler/processing`, and confirm Citizen sees the `StatusHistory` timeline + unread notification badge update.
-5. **Authenticated Viewport Spot-Check (`360px`, `768px`, `1440px`):**
-   - [ ] Open Chrome DevTools Device Toolbar (`Ctrl+Shift+M`) inside authenticated `/dashboard`, `/recycler`, and `/admin` views and confirm sidebar drawer, tables, and modals remain clean without horizontal overflow.
+1. **Citizen Portal (`/dashboard/*`):**
+   - [ ] Sign in via `/login` -> confirm redirect to `/dashboard`, check profile on `/dashboard/profile` & refresh (`F5`).
+   - [ ] Complete all 5 steps of `/dashboard/raise-request` (including JPG/PNG upload & Leaflet click-to-pin) -> verify `ECY-...` reference appears on `/dashboard` & `/dashboard/requests`, inspect `/dashboard/requests/:id`, and test early cancellation (`Submit` -> `Cancel`) plus `/dashboard/notifications`.
+2. **Admin Provisioning & Verification (`/admin/*`):**
+   - [ ] Sign in as `ADMIN` -> verify `/admin`, `/admin/users`, `/admin/analytics`, `/admin/disposal-records` CSV export, and `/admin/categories`.
+   - [ ] Provision/verify a `RECYCLER` via `/admin/recyclers` & `/admin/verification`, and confirm non-admin tokens cannot access Admin routes (`403`).
+3. **Recycler Operations (`/recycler/*`) & Full Cross-Portal Lifecycle:**
+   - [ ] Sign in as the provisioned `RECYCLER` -> accept a Citizen request in `/recycler/incoming`, schedule pickup in `/recycler/accepted` / `/recycler/schedule`, advance lifecycle states through `COMPLETED` in `/recycler/collection` / `/recycler/processing`, and confirm Citizen sees the `StatusHistory` timeline + unread notification badge update + Admin sees updated analytics/records.
+4. **Authenticated Viewport & Post-Logout Spot-Check (`360px`, `390px`, `768px`, `1024px`, `1440px`):**
+   - [ ] Verify sidebar drawer, tables, and modals across all 3 portals without horizontal overflow, and confirm signing out blocks revisit to `/dashboard`, `/recycler`, and `/admin` (`0` Chrome console/HTTP errors).
 
 ---
 

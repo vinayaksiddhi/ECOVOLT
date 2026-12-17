@@ -49,14 +49,14 @@
 - **Deliverables:** Complete Recycler workflow with transactional `StatusHistory`, `PickupSchedule`, `DisposalRecord`, and `Notification` updates.
 - **Testing:** Reject without reason rejected (`400`), cross-partner access blocked (`403`), invalid status transitions blocked (`409`).
 
-## Phase 5 – Admin Portal (In Progress)
+## Phase 5 – Admin Portal (Completed 2026-12-17)
 - **Objectives:** Build Admin Overview, User Management (activate/deactivate), Recycler Provisioning & Partner Verification (`VERIFIED`/`REJECTED`/`SUSPENDED`), Category Management, All Requests Monitor, Disposal Records Audit view, Recharts Analytics (real PostgreSQL aggregations), and System Settings status view.
 - **Dependencies:** Phase 4 complete.
 - **Logical Milestones:**
   - **M5.1:** Backend Admin Management, Provisioning, Categories, Audit & Real Analytics APIs + RBAC Tests *(Completed 2026-12-17)*
   - **M5.2:** Frontend Admin API Client, Overview, User Management, Recycler Provisioning & Partner Verification UI *(Completed 2026-12-17)*
   - **M5.3:** Frontend Category Management, Request & Disposal Record Audits, Recharts Analytics & System Settings UI *(Completed 2026-12-17)*
-  - **M5.4:** Frontend Admin Tests, Live API/DB Verification & Phase 5 Audit
+  - **M5.4:** Frontend Admin Tests, Live API/DB Verification & Phase 5 Audit *(Completed 2026-12-17)*
 - **Deliverables:** Full Admin portal enforcing server-side `ADMIN` authorization.
 - **Testing:** Non-admin access blocked (`403`), verification changes affect public directory & request eligibility immediately, analytics match DB queries.
 

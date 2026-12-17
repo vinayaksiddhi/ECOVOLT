@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 5 – Admin Portal & Analytics (Milestone 5.3 Complete)
+**Active Phase:** Phase 5 Complete – Ready for Phase 6 (Integration & End-to-End Testing)
 
 ---
 
@@ -39,13 +39,13 @@
   - **M4.2:** Added Recycler TypeScript types, API helpers (`frontend/src/lib/api.ts`), pure helper/schema module (`recyclerUtils.ts`), `PortalShell` & `RecyclerLayout` notifications integration, `RecyclerDashboardPage` (`/recycler`) backed by real PostgreSQL summary metrics, and `RecyclerPartnerProfilePage` (`/recycler/profile`) with category selection and Leaflet facility coordinate pin.
   - **M4.3:** Built reusable `RecyclerActionModals` (`RejectRequestModal`, `SchedulePickupModal`, `DisposalRecordModal`), shared `RecyclerRequestQueuePage` (`/recycler/incoming`, `/recycler/accepted`, `/recycler/collection`, `/recycler/processing`), `RecyclerSchedulePage` (`/recycler/schedule`), and `RecyclerRequestDetailsPage` (`/recycler/requests/:id`) with verified-partner action gating, battery pathway notices, PII-masked citizen card, and `StatusHistory` timeline.
   - **M4.4:** Added frontend Recycler unit/API tests (`frontend/tests/recycler.test.ts`), executed live HTTP `401` guard checks across all 8 `/api/v1/recycler/*` routes and full PostgreSQL lifecycle verification (cross-partner block, pending-partner block, pickup scheduling, collection, handover `DisposalRecord`, `COMPLETED` outcome, `StatusHistory`, and citizen `Notification` creation with full cleanup).
-- [x] **Phase 5 – Admin Portal & Analytics (In Progress):**
+- [x] **Phase 5 – Admin Portal & Analytics (Completed):**
   - **M5.1:** Implemented `/api/v1/admin/*` endpoints (`GET /users`, `PATCH /users/:id/status`, `GET /partners`, `POST /recyclers`, `PATCH /partners/:id/verify`, `GET/POST/PATCH /categories`, `GET /requests`, `GET /disposal-records`, `GET /analytics`, `GET /system-status`) enforcing `ADMIN` RBAC, auth rollback on failed recycler provisioning, partner verification notifications, real PostgreSQL analytics aggregations, and automated tests (`backend/tests/admin.test.ts`).
   - **M5.2:** Added Admin DTO types (`frontend/src/types/admin.ts`), Admin API helpers (`frontend/src/lib/api.ts`), pure validation/CSV utilities (`adminUtils.ts`), `PortalShell` admin notification routing, and built `AdminDashboardPage` (`/admin`), `AdminUsersPage` (`/admin/users`), `AdminRecyclersPage` (`/admin/recyclers`), and `AdminVerificationPage` (`/admin/verification`).
   - **M5.3:** Built `AdminCategoriesPage` (`/admin/categories`), `AdminRequestsPage` & `AdminRequestDetailsPage` (`/admin/requests`, `/admin/requests/:id`), `AdminDisposalRecordsPage` (`/admin/disposal-records` with safe CSV export), `AdminAnalyticsPage` (`/admin/analytics` using Recharts + real PostgreSQL metrics & methodology notice), and `AdminSystemSettingsPage` (`/admin/settings` reading `/health` & `/admin/system-status`).
+  - **M5.4:** Added frontend Admin tests (`frontend/tests/admin.test.ts`) and executed live HTTP `401` guard checks across all 12 `/api/v1/admin/*` routes + live PostgreSQL analytics, system-status, partner verification (`VERIFIED` notification), and category creation/toggle audit with full cleanup.
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 5 (M5.4):** Frontend Admin tests, live Phase 5 PostgreSQL & HTTP verification, and Phase 5 audit.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
 
@@ -111,3 +111,8 @@
   - `frontend`: `npm.cmd test` (`20/20` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
 - **2026-12-17 (Phase 5 – M5.3):**
   - `frontend`: `npm.cmd test` (`20/20` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 5 – M5.4 & Final Phase 5 Verification):**
+  - `backend`: `npm.cmd test` (`27/27` passing), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
+  - `frontend`: `npm.cmd test` (`23/23` passing including `admin.test.ts`), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+  - Live Phase 5 API/DB verification (`node dist/server.js`): `GET /health` (`200`, `database: connected`), `GET /api/v1` (`phase: "Phase 5 - Admin Portal & Analytics"`), all 12 `/api/v1/admin/*` HTTP routes returned `401` without auth; live PostgreSQL verification confirmed `getAdminAnalytics` (`10` categories, real user/partner counts), `getAdminSystemStatus` (`connected`), `listAdminUsers`, `listAdminPartners`, `verifyAdminPartner` (`VERIFIED` + notification), and `createAdminCategory` / `updateAdminCategory` toggle with full cleanup.
+  - Known boundary: authenticated browser E2E walkthrough across `/admin/*` awaits an active confirmed `ADMIN` Supabase session.

@@ -9,8 +9,14 @@ import { CitizenLayout } from './layouts/CitizenLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RecyclerLayout } from './layouts/RecyclerLayout';
 import { PortalOverviewPage } from './pages/portal/PortalOverviewPage';
+import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminDisposalRecordsPage } from './pages/admin/AdminDisposalRecordsPage';
 import { AdminRecyclersPage } from './pages/admin/AdminRecyclersPage';
+import { AdminRequestDetailsPage } from './pages/admin/AdminRequestDetailsPage';
+import { AdminRequestsPage } from './pages/admin/AdminRequestsPage';
+import { AdminSystemSettingsPage } from './pages/admin/AdminSystemSettingsPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AdminVerificationPage } from './pages/admin/AdminVerificationPage';
 import { CitizenDashboardPage } from './pages/citizen/CitizenDashboardPage';
@@ -126,17 +132,14 @@ export function App() {
                   <Route path="users" element={<AdminUsersPage />} />
                   <Route path="recyclers" element={<AdminRecyclersPage />} />
                   <Route path="verification" element={<AdminVerificationPage />} />
+                  <Route path="categories" element={<AdminCategoriesPage />} />
+                  <Route path="requests" element={<AdminRequestsPage />} />
+                  <Route path="requests/:id" element={<AdminRequestDetailsPage />} />
+                  <Route path="disposal-records" element={<AdminDisposalRecordsPage />} />
+                  <Route path="analytics" element={<AdminAnalyticsPage />} />
+                  <Route path="settings" element={<AdminSystemSettingsPage />} />
                   <Route path="notifications" element={<NotificationsPage />} />
-                  <Route
-                    path="*"
-                    element={
-                      <PortalOverviewPage
-                        title="Admin Portal Section"
-                        subtitle="This Admin Portal route is protected and ready for Milestone 5.3 integration."
-                        phaseTarget="Phase 5"
-                      />
-                    }
-                  />
+                  <Route path="*" element={<Navigate to="/admin" replace />} />
                 </Route>
               </Route>
 

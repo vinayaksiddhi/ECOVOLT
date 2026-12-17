@@ -1,7 +1,8 @@
 # Project Progress Tracker (`docs/PROGRESS.md`)
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
-**Last Updated:** 2026-12-17  
+**Last Updated:** 2026-12-18
+
 **Active Phase:** Phase 7 Complete – Production Ready (Pending External Cloud Hosting Setup & Manual Confirmed-Session Browser Walkthrough)
 
 ---
@@ -153,3 +154,8 @@
   - Added `POST /api/v1/admin/admins` (`provisionSubsequentAdmin`) strictly behind `authenticate + requireRole(UserRole.ADMIN)` so subsequent Admins can only be provisioned by an existing authenticated Administrator.
   - Added `backend/tests/adminBootstrap.test.ts` (`4` new tests -> backend suite now `33/33` passing, `lint`/`typecheck`/`build` clean) and updated `docs/DEPLOYMENT_GUIDE.md`, `docs/API_SPECIFICATION.md`, and `docs/FINAL_VERIFICATION.md`.
   - Remaining limitation: provisioning an actual live `ADMIN` account requires confirming a real Admin email inbox via Supabase `Confirm email` before running `npm.cmd run provision:admin -- --email <CONFIRMED_ADMIN_EMAIL>`.
+- **2026-12-18 (Deployment-Compatible Passwordless Admin & Recycler Invitation System):**
+  - Upgraded `backend/src/config/env.ts` (`APP_URL` + `resolveAuthRedirectUrl` rejecting `localhost` redirect targets when `NODE_ENV=production`), `backend/src/config/supabase.ts` (`verifySupabaseJwt` rejecting unconfirmed accounts with `403 EMAIL_NOT_CONFIRMED`), and created `backend/src/modules/admin/supabaseProvisioning.ts` (`inviteUserByEmail`, `resendInvite`, `fetchSupabaseAuthStatusMap`, `computeAccountOnboardingState` for `INVITATION_SENT`, `PENDING_EMAIL_CONFIRMATION`, `PENDING_ADMIN_APPROVAL`, `APPROVED_ACTIVE`, `REJECTED_OR_INACTIVE`, `ACTIVE`, `DISABLED`).
+  - Removed temporary passwords and immediate-verification bypasses from `POST /api/v1/admin/recyclers` (all newly invited recyclers start `VerificationStatus.PENDING` and roll back fresh auth invites on DB failure), upgraded `POST /api/v1/admin/admins` for passwordless email invitations, and added `POST /api/v1/admin/users/:id/resend-invite`.
+  - Built `/admin/admins` (`AdminAdminsPage.tsx`, `AdminLayout.tsx`, `App.tsx`), added onboarding status badges & `Resend Invite` controls across `AdminAdminsPage`, `AdminUsersPage`, `AdminRecyclersPage`, and `AdminVerificationPage`, removed password inputs from `AdminRecyclersPage`, and upgraded `ResetPasswordPage.tsx` for Supabase `?type=invite` / recovery account activation and role-portal redirection.
+  - Verification after final edits: `backend` (`36/36` tests, `lint`, `typecheck`, `build` passed), `frontend` (`23/23` tests, `lint`, `typecheck`, `build` passed with `0` secret leaks in `dist/`), `npx.cmd prisma validate` passed, live `http://localhost:4000` returned `200` on `/health` (`database: connected`) & `401` on new unauthenticated Admin invite endpoints, and Google Chrome CDP verified `10/10` public/auth routes (including `/reset-password` & `/reset-password?type=invite`), `24/24` protected route redirects (including `/admin/admins`), `50/50` responsive checks (`360px`–`1440px`), `0` console/page/HTTP errors. Global Git identity remains `Aman Kumar bhagat`.

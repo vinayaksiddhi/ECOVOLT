@@ -257,19 +257,23 @@
 All endpoints under `/api/v1/admin/*` require `ADMIN` role (`403 FORBIDDEN` otherwise).
 
 ### `GET /api/v1/admin/users` & `PATCH /api/v1/admin/users/:id/status`
-- **Purpose:** List/filter users (`?role=&search=&isActive=&page=1&limit=20`) and toggle `isActive` (blocks self-deactivation with `400 SELF_DEACTIVATION_FORBIDDEN`).
+- **Purpose:** List/filter users (`?role=&search=&isActive=&page=1&limit=20`) hydrated with `authStatus` (`emailConfirmed`, `invitedAt`, `lastSignInAt`, `onboardingState`) and toggle `isActive` (blocks self-deactivation with `400 SELF_DEACTIVATION_FORBIDDEN`, cascades `Partner.isActive`).
 
 ### `POST /api/v1/admin/admins`
-- **Purpose:** Provision a subsequent `ADMIN` user (strictly behind `ADMIN` RBAC; initial one-time bootstrap uses CLI script `npm.cmd run provision:admin`). Verifies target user already exists in Supabase Auth with a confirmed email (`EMAIL_NOT_CONFIRMED` / `PARTNER_USER_CONFLICT` / `DEMO_USER_FORBIDDEN` enforced) and links `User(role = ADMIN)` + `Profile` in PostgreSQL.
+- **Purpose:** Invite or grant `ADMIN` access (strictly behind `ADMIN` RBAC; initial one-time bootstrap uses CLI script `npm.cmd run provision:admin`). For new accounts, sends a passwordless Supabase email invite (`inviteUserByEmail`) redirecting to `${APP_URL}/reset-password`; for existing unconflicted non-recycler, non-demo accounts, assigns `User(role = ADMIN)` + `Profile` and returns `authStatus`. Rolls back fresh auth invites on DB failure.
 - **Request Body:** `{ "email": "...", "fullName": "...", "phone"?, "city"?, "state"? }`
-- **201 Response:** `{ "user": { "id": "...", "email": "...", "role": "ADMIN", "isActive": true, "profile": { ... } } }`
+- **201 Response:** `{ "user": { ..., "authStatus": { "emailConfirmed": false, "invitedAt": "...", "lastSignInAt": null, "onboardingState": "INVITATION_SENT" } }, "invitationSent": true }`
+
+### `POST /api/v1/admin/users/:id/resend-invite`
+- **Purpose:** Resend a passwordless Supabase email invite / signup confirmation link redirecting to `${APP_URL}/reset-password` for non-demo unconfirmed accounts (`409` if email already confirmed).
+- **200 Response:** `{ "resent": true, "email": "...", "invitedAt": "..." }`
 
 ### `POST /api/v1/admin/recyclers`
-- **Purpose:** Provision a new `RECYCLER` account (creates Supabase Auth user + `User` + `Profile` + `Partner` + `PartnerCategory` links + notification; rolls back auth user if DB fails).
-- **Request Body:** Partner details + initial recycler account email/temporary password/name + `categoryIds` + `initialVerificationStatus`.
+- **Purpose:** Invite a new `RECYCLER` account via passwordless Supabase `inviteUserByEmail` redirecting to `${APP_URL}/reset-password` (creates `User(role = RECYCLER)` + `Profile` + `Partner(verificationStatus = PENDING)` + `PartnerCategory` links + notification; rolls back auth invite if DB fails). Never sets temporary passwords or bypasses Admin approval.
+- **Request Body:** Partner details + operator `email`, `fullName`, `categoryIds`, `verificationRemarks?` (always initialised as `PENDING`).
 
 ### `GET /api/v1/admin/partners` & `PATCH /api/v1/admin/partners/:id/verify`
-- **Purpose:** List all partners (`PENDING`, `VERIFIED`, `REJECTED`, `SUSPENDED`, `?isDemo=&search=`) and update `verificationStatus` + `verificationRemarks` (required when `REJECTED`/`SUSPENDED`), creating a `PARTNER_VERIFICATION` notification.
+- **Purpose:** List all partners (`PENDING`, `VERIFIED`, `REJECTED`, `SUSPENDED`, `?isDemo=&search=`) hydrated with owner `authStatus` (`onboardingState`) and update `verificationStatus` + `verificationRemarks` (required when `REJECTED`/`SUSPENDED`), creating a `PARTNER_VERIFICATION` notification.
 
 ### `GET /api/v1/admin/categories`, `POST /api/v1/admin/categories`, `PATCH /api/v1/admin/categories/:id`
 - **Purpose:** List active and inactive categories (`?search=&isActive=`), create new categories, or update guide instructions and `isActive` visibility (`409 CONFLICT` on duplicate name/slug).

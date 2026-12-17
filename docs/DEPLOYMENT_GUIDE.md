@@ -82,10 +82,11 @@ npm.cmd run provision:admin -- --email <CONFIRMED_ADMIN_EMAIL> --name "Platform 
 - **One-Time Protection:** If any `ADMIN` row already exists in PostgreSQL, the script aborts (`INITIAL_ADMIN_ALREADY_EXISTS`). Seeded `isDemo` accounts and linked `RECYCLER` partner accounts are also blocked from promotion.
 - **Verification:** The command prints `{ "status": "PROVISIONED_INITIAL_ADMIN", "userId": "<UUID>", "email": "...", "role": "ADMIN", "isActive": true }`.
 
-### Step 4.3 — Subsequent Administrators & Recyclers
-1. Once the initial `ADMIN` signs in via `/login` -> `/admin`:
-   - Subsequent administrators can only be provisioned by an existing authenticated `ADMIN` via `POST /api/v1/admin/admins` (`{ "email", "fullName" }` for another email-confirmed Supabase Auth account).
-   - Authorised recyclers are provisioned via `/admin/recyclers` (`POST /api/v1/admin/recyclers`) and verified in `/admin/verification`.
+### Step 4.3 — Subsequent Administrators & Recycler Invitations (In-App Portal Flow)
+Once the initial `ADMIN` signs in via `/login` -> `/admin`:
+- **Invite Subsequent Administrators (`/admin/admins` → `POST /api/v1/admin/admins`):** Sends a passwordless Supabase activation link (`inviteUserByEmail`) redirecting to `${APP_URL}/reset-password`. The invited Admin confirms their email and sets their own password before signing into `/admin`. Never assigns temporary passwords.
+- **Invite & Verify Authorised Recyclers (`/admin/recyclers` → `POST /api/v1/admin/recyclers`):** Sends a passwordless Supabase activation link redirecting to `${APP_URL}/reset-password`. Every newly invited recycler partner starts in `VerificationStatus.PENDING` and displays onboarding states (`INVITATION_SENT` → `PENDING_EMAIL_CONFIRMATION` → `PENDING_ADMIN_APPROVAL` → `APPROVED_ACTIVE` / `REJECTED_OR_INACTIVE`), requiring explicit Admin approval in `/admin/verification` before appearing in the public directory or receiving requests.
+- **Resend Activation Links (`POST /api/v1/admin/users/:id/resend-invite`):** Available directly in `/admin/admins`, `/admin/users`, and `/admin/recyclers` for unconfirmed accounts (`409` if already confirmed).
 
 ---
 
@@ -104,6 +105,7 @@ Configure a Web Service with **Root Directory:** `backend`:
 | `NODE_ENV` | `production` |
 | `PORT` | Provided automatically by host (or `4000`) |
 | `FRONTEND_URL` | `https://your-app.vercel.app` (supports comma-separated origins, e.g., production + preview domain; never `*`) |
+| `APP_URL` | Primary production URL used for Supabase invite & verification redirect links (e.g., `https://your-app.vercel.app`; falls back to primary `FRONTEND_URL` origin; localhost redirects rejected when `NODE_ENV=production`) |
 | `DATABASE_URL` | PostgreSQL pooler URL (`postgresql://...`) |
 | `DIRECT_URL` | PostgreSQL direct or session-pooler URL (`postgresql://...`) |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |

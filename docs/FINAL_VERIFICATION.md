@@ -1,6 +1,7 @@
 # ECOVOLT (E-Cycle) – Final Verification Report
 
-**Last Updated:** 2026-12-17  
+**Last Updated:** 2026-12-18
+
 **Project:** ECOVOLT – Smart E-Waste Collection, Disposal and Management Platform
 
 This document records the exact verification status across automated checks, live PostgreSQL/API checks, security/quality audits, manual browser walkthrough requirements, and external deployment configuration.
@@ -11,14 +12,14 @@ This document records the exact verification status across automated checks, liv
 
 | Scope | Command / File | Verified Result |
 | :--- | :--- | :--- |
-| Backend Test Suite | `cd backend && npm.cmd test` | **33/33 tests passed** (0 failed, 0 skipped): Auth/RBAC (`4`), Admin Bootstrap & Subsequent Admin RBAC (`4`), Categories (`2`), Partners (`2`), Uploads (`3`), Items (`1`), Lifecycle (`3`), Requests (`1`), Notifications (`2`), Recycler (`4`), Admin (`4`), Phase 6 Security & CORS/AppConfig (`3`) |
+| Backend Test Suite | `cd backend && npm.cmd test` | **36/36 tests passed** (0 failed, 0 skipped): Auth/RBAC & Email-Confirm Enforcement (`5`), Admin Bootstrap, Invite & Onboarding States (`6`), Categories (`2`), Partners (`2`), Uploads (`3`), Items (`1`), Lifecycle (`3`), Requests (`1`), Notifications (`2`), Recycler (`4`), Admin (`4`), Phase 6 Security & CORS/AppConfig (`3`) |
 | Backend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint`, `tsc --noEmit`, 0 errors) |
 | Backend Production Build | `npm.cmd run build` | **Passed** (`tsc -p tsconfig.json` compiles cleanly to `backend/dist/`) |
-| Frontend Test Suite | `cd frontend && npm.cmd test` | **23/23 tests passed** (0 failed, 0 skipped): API client, disposal/partners helpers, wizard schemas, request stats & timeline utils, notification helpers, profile/settings validation, recycler portal workflows, and admin schemas/CSV sanitization/API error handling |
+| Frontend Test Suite | `cd frontend && npm.cmd test` | **23/23 tests passed** (0 failed, 0 skipped): API client, disposal/partners helpers, wizard schemas, request stats & timeline utils, notification helpers, profile/settings validation, recycler portal workflows, and passwordless Admin invite / onboarding badge / recycler provisioning / API error handling (`tests/admin.test.ts`) |
 | Frontend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint .`, `tsc --noEmit -p tsconfig.app.json`, 0 errors) |
-| Frontend Production Build | `npm.cmd run build` | **Passed** (`tsc -b && vite build`; chunked bundles split via `manualChunks`, all chunks `< 410 kB`, 0 warnings) |
+| Frontend Production Build | `npm.cmd run build` | **Passed** (`tsc -b && vite build`; chunked bundles split via `manualChunks`, all chunks `< 455 kB`, 0 warnings) |
 | Prisma Schema Validation | `npx.cmd prisma validate` | **Passed** (`backend/prisma/schema.prisma` valid) |
-| Git Secrets & Config Audit | `git ls-files *env*` & static grep | Zero `.env` files committed; zero `SUPABASE_SERVICE_ROLE_KEY` or secret tokens in `frontend/src/`; global Git identity (`Aman Kumar bhagat`) unchanged |
+| Git Secrets & Config Audit | `git ls-files *env*` & static grep | Zero `.env` files committed; zero `SUPABASE_SERVICE_ROLE_KEY` or secret tokens in `frontend/src/` or `frontend/dist/`; global Git identity (`Aman Kumar bhagat`) unchanged |
 
 ---
 
@@ -79,13 +80,13 @@ Live inspection of Supabase Auth & PostgreSQL confirmed:
 
 | Verification Area | Status | Execution Basis & Exact Notes |
 | :--- | :--- | :--- |
-| Public Website, Auth UI & Redirects (Chrome) | **PASS** | Executed in Google Chrome (`chrome_cdp_qa.mjs`): 8 public/auth routes, live PostgreSQL Disposal Guide & Recycler OpenStreetMap, 23 protected routes redirecting to `/login`, invalid-login error alert, `0` console/page/HTTP errors, `40/40` responsive checks (`360px`–`1440px`) |
-| Unauthenticated Security & Secrets Audit | **PASS** | Live HTTP probes against `http://localhost:4000` (`12/12` Citizen/Recycler/Admin endpoints returned `401`), disallowed CORS origin blocked, Helmet `nosniff` present, `frontend/dist` free of service-role/DB secrets, Prisma schema valid |
-| Backend & Frontend Automated Pipelines | **PASS** | Backend (`29/29` tests, `lint`, `typecheck`, `build`) & Frontend (`23/23` tests, `lint`, `typecheck`, `build`) passed after final edits |
+| Public Website, Auth UI, Activation Page & Redirects (Chrome) | **PASS** | Executed in Google Chrome (`chrome_cdp_qa.mjs`): 10 public/auth views (including `/reset-password` and `/reset-password?type=invite`), live PostgreSQL Disposal Guide & Recycler OpenStreetMap, 24 protected routes including `/admin/admins` redirecting to `/login`, invalid-login error alert, `0` console/page/HTTP errors, `50/50` responsive checks (`360px`–`1440px`) |
+| Unauthenticated Security & Secrets Audit | **PASS** | Live HTTP probes against `http://localhost:4000` (`401 UNAUTHORIZED` verified across Citizen/Recycler/Admin endpoints including `POST /api/v1/admin/admins` & `POST /api/v1/admin/users/:id/resend-invite`), disallowed CORS origin blocked, Helmet `nosniff` present, `frontend/dist` free of service-role/DB secrets, Prisma schema valid |
+| Backend & Frontend Automated Pipelines | **PASS** | Backend (`36/36` tests, `lint`, `typecheck`, `build`) & Frontend (`23/23` tests, `lint`, `typecheck`, `build`) passed after final edits |
 | Cross-Portal Lifecycle (Live PostgreSQL / Service) | **PASS** | `verify_phase6_e2e.mjs` executed full 14-step roundtrip against Supabase PostgreSQL (`COMPLETED`, `8` `StatusHistory`, `7` `Notification`, `DisposalRecord` `SAFELY_DISPOSED`, cross-user/partner `403`, unverified partner `422`, phone masking, admin analytics `+1`, cleanup) |
 | Citizen Portal Chrome E2E (`/dashboard/*`) | **BLOCKED** | Confirmed `CITIZEN` account password unavailable to automation (`Confirm email` stays enabled); Citizen API & UI helper unit tests **PASS** |
-| Admin Portal Chrome E2E (`/admin/*`) | **BLOCKED** | `0` `ADMIN` accounts exist yet in Supabase Auth / PostgreSQL (`provision:admin` bootstrap mechanism & `POST /api/v1/admin/admins` implemented and unit-tested `33/33`; requires confirming an Admin email address first so email confirmation is never bypassed) |
-| Recycler Portal Chrome E2E (`/recycler/*`) | **BLOCKED** | `0` confirmed login-enabled `RECYCLER` accounts exist; Recycler API & lifecycle unit/live DB verification **PASS** |
+| Admin Portal Chrome E2E (`/admin/*`) | **BLOCKED** | `0` `ADMIN` accounts exist yet in Supabase Auth / PostgreSQL (one-time `provision:admin` bootstrap + passwordless `/admin/admins`, `/admin/recyclers`, `/admin/users/:id/resend-invite`, and `EMAIL_NOT_CONFIRMED` enforcement implemented and unit-tested `36/36`; requires confirming the initial Admin email address first so email confirmation is never bypassed) |
+| Recycler Portal Chrome E2E (`/recycler/*`) | **BLOCKED** | `0` confirmed login-enabled `RECYCLER` accounts exist; passwordless Recycler invite (`PENDING` initial partner state) & lifecycle unit/live DB verification **PASS** |
 | Full Cross-Portal Workflow in Chrome UI | **BLOCKED** | Requires active interactive Chrome logins across `CITIZEN`, `ADMIN`, and `RECYCLER` accounts |
 | Authenticated Mobile/Tablet Overflow Audit (Chrome) | **NOT TESTED** | Pending active signed-in browser sessions inside `/dashboard/*`, `/recycler/*`, and `/admin/*` |
 
@@ -102,8 +103,8 @@ To provision the initial Admin and run the authenticated Chrome walkthrough inte
      npm.cmd run provision:admin -- --email <CONFIRMED_ADMIN_EMAIL> --name "Platform Administrator"
      ```
    - The script enforces `email_confirmed_at` in Supabase Auth and locks automatically (`INITIAL_ADMIN_ALREADY_EXISTS`) once the first `ADMIN` exists.
-   - Subsequent administrators can only be added by an existing signed-in `ADMIN` via `POST /api/v1/admin/admins`.
-3. **Recycler Account:** Sign in as `ADMIN` at `http://localhost:5173/login` -> navigate to `/admin/recyclers` -> fill **Provision New Recycler** (creating a Supabase Auth user + linked `Partner`) and confirm/approve it in `/admin/verification`.
+   - Subsequent administrators can only be invited/assigned by an existing signed-in `ADMIN` via `/admin/admins` (`POST /api/v1/admin/admins`), which sends a passwordless Supabase email invite redirecting to `${APP_URL}/reset-password`.
+3. **Recycler Account:** Sign in as `ADMIN` at `http://localhost:5173/login` -> navigate to `/admin/recyclers` -> fill **Invite New Recycler Partner** (no temporary password; sends Supabase activation email redirecting to `${APP_URL}/reset-password`, sets PostgreSQL `Partner` to `PENDING`). Once the operator clicks their verification email and sets a password, approve the partner in `/admin/verification`.
 
 Run the following walkthrough in Chrome once confirmed `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:
 

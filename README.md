@@ -1,8 +1,8 @@
-# E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
+# ECOVOLT – Precision E-Waste Recovery & Authorised Recycling Platform
 
-**E-Cycle** (`ECOVOLT`) is a full-stack web coordination and information platform connecting citizens with authorised e-waste recyclers and collection partners, built as a CSE societal mini-project at **BMS Institute of Technology and Management (BMSIT&M)**.
+**ECOVOLT** is a full-stack electronic waste coordination and information platform connecting households and organisations with verified e-waste recyclers, providing dedicated battery-safety pathways, interactive partner discovery, and auditable handover tracking.
 
-> **Platform Scope Notice:** E-Cycle is a coordination and information platform. It does not independently collect, transport, recycle, or certify e-waste; physical waste handling is performed by authorised external partners.
+> **Platform Scope Notice:** ECOVOLT is a digital coordination and information platform. It does not independently collect, transport, recycle, or certify e-waste; physical waste handling is performed solely by authorised external partners.
 
 ---
 

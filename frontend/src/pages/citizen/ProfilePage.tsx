@@ -196,7 +196,7 @@ export function ProfilePage() {
 
           <Input
             label="Default Address / Locality (Optional)"
-            placeholder="BMSIT&M Campus, Avalahalli, Yelahanka"
+            placeholder="12th Main, Indiranagar, Bengaluru"
             error={errors.addressLine?.message}
             {...register('addressLine')}
           />

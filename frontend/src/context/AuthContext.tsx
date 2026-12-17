@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const resolvedUser = await hydrateUser(data.session);
       if (!resolvedUser) {
         await supabase.auth.signOut();
-        throw new Error('Unable to load your E-Cycle account profile.');
+        throw new Error('Unable to load your ECOVOLT account profile.');
       }
       return resolvedUser;
     },

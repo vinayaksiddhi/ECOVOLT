@@ -12,7 +12,7 @@ test('profileFormSchema validates fullName, phone bounds, and optional address f
     profileFormSchema.safeParse({
       fullName: 'Siddhi Vinayak',
       phone: '+919876543210',
-      addressLine: 'BMSIT&M Campus, Yelahanka',
+      addressLine: 'Indiranagar, Bengaluru',
       city: 'Bengaluru',
       state: 'Karnataka',
       postalCode: '560064',

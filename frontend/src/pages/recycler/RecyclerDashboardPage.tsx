@@ -79,39 +79,42 @@ export function RecyclerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-bold text-charcoal-900">
-              {partner ? partner.organizationName : 'Recycler Partner Overview'}
-            </h2>
-            {verificationMeta && (
-              <Badge tone={verificationMeta.tone}>{verificationMeta.label}</Badge>
-            )}
-            {partner?.isDemo && <Badge tone="info">Demo Partner</Badge>}
+      <Card tone="dark" className="relative overflow-hidden">
+        <div className="bg-topo-grid-dark pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-display text-2xl font-bold text-white">
+                {partner ? partner.organizationName : 'Recycler Partner Overview'}
+              </h2>
+              {verificationMeta && (
+                <Badge tone={verificationMeta.tone}>{verificationMeta.label}</Badge>
+              )}
+              {partner?.isDemo && <Badge tone="volt">Demo Partner</Badge>}
+            </div>
+            <p className="mt-1.5 text-sm text-forest-200/85">
+              {partner
+                ? `${partner.city}, ${partner.state} • ${partner.supportsPickup ? 'Pickup Enabled' : 'Drop-off Only'}${partner.supportsPickup && partner.supportsDropoff ? ' + Drop-off' : ''}`
+                : 'Monitor incoming citizen disposal requests, pickup schedules, and verified handover logs.'}
+            </p>
           </div>
-          <p className="mt-1 text-sm text-charcoal-600">
-            {partner
-              ? `${partner.city}, ${partner.state} • ${partner.supportsPickup ? 'Pickup Enabled' : 'Drop-off Only'}${partner.supportsPickup && partner.supportsDropoff ? ' + Drop-off' : ''}`
-              : 'Monitor incoming citizen disposal requests, pickup schedules, and verified handover logs.'}
-          </p>
-        </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          <Link to="/recycler/incoming">
-            <Button size="sm">
-              <Inbox className="h-4 w-4" />
-              Review Incoming
-            </Button>
-          </Link>
-          <Link to="/recycler/profile">
-            <Button variant="outline" size="sm">
-              <Building2 className="h-4 w-4" />
-              Partner Profile
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-2.5">
+            <Link to="/recycler/incoming">
+              <Button variant="volt" size="sm">
+                <Inbox className="h-4 w-4" />
+                Review Incoming
+              </Button>
+            </Link>
+            <Link to="/recycler/profile">
+              <Button variant="outline-dark" size="sm">
+                <Building2 className="h-4 w-4" />
+                Partner Profile
+              </Button>
+            </Link>
+          </div>
         </div>
-      </div>
+      </Card>
 
       {verificationNotice && (
         <div

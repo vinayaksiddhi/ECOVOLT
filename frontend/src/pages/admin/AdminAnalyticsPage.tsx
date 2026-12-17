@@ -196,17 +196,17 @@ export function AdminAnalyticsPage() {
                   data={requestsByCategory}
                   margin={{ top: 10, right: 12, left: -12, bottom: 40 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#D6DFD5" />
                   <XAxis
                     dataKey="categoryName"
-                    tick={{ fontSize: 11, fill: '#334155' }}
+                    tick={{ fontSize: 11, fill: '#39463F' }}
                     angle={-25}
                     textAnchor="end"
                     interval={0}
                   />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#334155' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#39463F' }} />
                   <Tooltip />
-                  <Bar dataKey="count" name="Requests" fill="#14532D" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" name="Requests" fill="#0D3827" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -231,17 +231,17 @@ export function AdminAnalyticsPage() {
                   data={monthlyTrends}
                   margin={{ top: 10, right: 12, left: -12, bottom: 10 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#334155' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#334155' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#D6DFD5" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#39463F' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#39463F' }} />
                   <Tooltip />
                   <Legend />
                   <Area
                     type="monotone"
                     dataKey="totalRequests"
                     name="Submitted Requests"
-                    stroke="#14532D"
-                    fill="#DCFCE7"
+                    stroke="#0D3827"
+                    fill="#D8E8DD"
                   />
                   <Area
                     type="monotone"

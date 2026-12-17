@@ -4,7 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, LockKeyhole } from 'lucide-react';
 import { z } from 'zod';
-import { Button, Card, Input, useToast } from '../../components/ui';
+import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
+import { Button, Input, useToast } from '../../components/ui';
 import { useAuth } from '../../context/useAuth';
 import { getPortalPathForRole } from '../../types/auth';
 
@@ -41,75 +42,82 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
-      <Card padding="lg">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-forest-50 text-forest-900">
-            <LockKeyhole className="h-5 w-5" />
-          </div>
-          <h1 className="text-2xl font-bold text-charcoal-900">Sign in to E-Cycle</h1>
-          <p className="mt-1 text-sm text-charcoal-500">
-            Access your Citizen, Authorised Recycler, or Administrator portal.
-          </p>
+    <AuthSplitShell
+      badge="Role-Isolated Portal Access"
+      heading="Coordinated disposal workflows built on accountability."
+      subheading="Sign in to access your Citizen disposal tracker, Authorised Partner operations queue, or Administrator verification console."
+      highlights={[
+        'Authorised partner verification enforced server-side',
+        'Citizen phone details stay masked until partner acceptance',
+        'Every handover step persisted with timestamped history',
+      ]}
+    >
+      <div className="mb-6">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-forest-100 bg-forest-50 text-forest-950">
+          <LockKeyhole className="h-5 w-5" />
+        </div>
+        <h1 className="font-display text-2xl font-bold text-charcoal-950">Sign in to ECOVOLT</h1>
+        <p className="mt-1 text-sm text-charcoal-500">
+          Access your Citizen, Authorised Recycler, or Administrator portal.
+        </p>
+      </div>
+
+      {!isSupabaseReady && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Supabase environment variables are not configured yet in <code>frontend/.env</code>.
+            Authentication will activate once configured.
+          </span>
+        </div>
+      )}
+
+      {serverError && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{serverError}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <Input
+          label="Email Address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+
+        <Input
+          label="Password"
+          type="password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+
+        <div className="flex justify-end">
+          <Link to="/forgot-password" className="text-xs font-medium text-forest-900 hover:underline">
+            Forgot password?
+          </Link>
         </div>
 
-        {!isSupabaseReady && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Supabase environment variables are not configured yet in <code>frontend/.env</code>.
-              Authentication will activate once configured.
-            </span>
-          </div>
-        )}
+        <Button type="submit" className="w-full" isLoading={isSubmitting} disabled={!isSupabaseReady}>
+          Sign In
+        </Button>
+      </form>
 
-        {serverError && (
-          <div
-            role="alert"
-            className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{serverError}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <Input
-            label="Email Address"
-            type="email"
-            placeholder="you@example.com"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <Input
-            label="Password"
-            type="password"
-            placeholder="Enter your password"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-
-          <div className="flex justify-end">
-            <Link to="/forgot-password" className="text-xs font-medium text-forest-900 hover:underline">
-              Forgot password?
-            </Link>
-          </div>
-
-          <Button type="submit" className="w-full" isLoading={isSubmitting} disabled={!isSupabaseReady}>
-            Sign In
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-charcoal-500">
-          New to E-Cycle?{' '}
-          <Link to="/register" className="font-semibold text-forest-900 hover:underline">
-            Register as a Citizen
-          </Link>
-        </p>
-      </Card>
-    </div>
+      <p className="mt-6 text-center text-sm text-charcoal-500">
+        New to ECOVOLT?{' '}
+        <Link to="/register" className="font-semibold text-forest-950 hover:underline">
+          Register as a Citizen
+        </Link>
+      </p>
+    </AuthSplitShell>
   );
 }

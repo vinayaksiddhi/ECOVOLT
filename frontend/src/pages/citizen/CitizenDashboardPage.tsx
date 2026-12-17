@@ -40,21 +40,22 @@ export function CitizenDashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <Card className="border-forest-100 bg-white">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <Card tone="dark" className="relative overflow-hidden">
+        <div className="bg-topo-grid-dark pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <Badge tone="forest">Citizen Portal</Badge>
-            <h1 className="mt-2 break-words text-xl font-bold tracking-tight text-charcoal-900 sm:text-2xl">
+            <Badge tone="volt">Citizen Workspace</Badge>
+            <h1 className="mt-2.5 break-words font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Welcome, {displayName}
             </h1>
-            <p className="mt-1 text-sm text-charcoal-600">
+            <p className="mt-1 text-sm text-forest-200/85">
               {user?.profile?.city
-                ? `Coordinating safe e-waste disposal in ${user.profile.city}.`
+                ? `Coordinating verified e-waste recovery in ${user.profile.city}.`
                 : 'Register electronic items, choose verified recyclers, and track disposal handovers.'}
             </p>
           </div>
           <Link to="/dashboard/raise-request" className="shrink-0">
-            <Button size="lg">
+            <Button variant="volt" size="lg">
               <PlusCircle className="h-4 w-4" />
               Raise Disposal Request
             </Button>

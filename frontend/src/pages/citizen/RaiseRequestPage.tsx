@@ -794,7 +794,7 @@ export function RaiseRequestPage() {
 
           <Input
             label="Approximate Address / Locality"
-            placeholder="e.g., BMSIT&M Campus, Avalahalli, Yelahanka, Bengaluru"
+            placeholder="e.g., 12th Main, Indiranagar, Bengaluru"
             value={approxAddress}
             onChange={(e) => setApproxAddress(e.target.value)}
             error={fieldErrors.approxAddress}
@@ -953,7 +953,7 @@ export function RaiseRequestPage() {
               <Textarea
                 label="Notes for Recycler (Optional)"
                 rows={3}
-                placeholder="Available timings, campus/gate directions, or handling notes..."
+                placeholder="Available pickup window, gate access directions, or handling notes..."
                 value={userNotes}
                 onChange={(e) => setUserNotes(e.target.value)}
                 error={fieldErrors.userNotes}

@@ -70,29 +70,35 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-charcoal-900">Administrator Overview</h2>
-          <p className="mt-1 text-sm text-charcoal-600">
-            Monitor platform accounts, verify e-waste partners, audit disposal records, and inspect real PostgreSQL metrics.
-          </p>
-        </div>
+      <Card tone="dark" className="relative overflow-hidden">
+        <div className="bg-topo-grid-dark pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <Badge tone="volt">Platform Operations</Badge>
+            <h2 className="mt-2 font-display text-2xl font-bold text-white">
+              Administrator Overview
+            </h2>
+            <p className="mt-1 text-sm text-forest-200/85">
+              Monitor platform accounts, verify e-waste partners, audit disposal records, and inspect real PostgreSQL metrics.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          <Link to="/admin/recyclers">
-            <Button size="sm">
-              <Building2 className="h-4 w-4" />
-              Provision Recycler
-            </Button>
-          </Link>
-          <Link to="/admin/analytics">
-            <Button variant="outline" size="sm">
-              <BarChart3 className="h-4 w-4" />
-              View Analytics
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-2.5">
+            <Link to="/admin/recyclers">
+              <Button variant="volt" size="sm">
+                <Building2 className="h-4 w-4" />
+                Provision Recycler
+              </Button>
+            </Link>
+            <Link to="/admin/analytics">
+              <Button variant="outline-dark" size="sm">
+                <BarChart3 className="h-4 w-4" />
+                View Analytics
+              </Button>
+            </Link>
+          </div>
         </div>
-      </div>
+      </Card>
 
       {isLoading ? (
         <div className="space-y-6">

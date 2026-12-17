@@ -24,12 +24,12 @@ export function Table<T>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-surface-border bg-white">
+    <div className="overflow-x-auto rounded-xl border border-surface-border bg-white shadow-card">
       <table className="min-w-full divide-y divide-surface-border text-left text-sm">
-        <thead className="bg-surface-muted text-xs font-semibold uppercase tracking-wide text-charcoal-700">
+        <thead className="bg-surface-muted/90 text-[11px] font-semibold uppercase tracking-wider text-charcoal-700">
           <tr>
             {columns.map((col) => (
-              <th key={col.key} className={cn('px-4 py-3', col.className)}>
+              <th key={col.key} className={cn('px-4 py-3.5', col.className)}>
                 {col.header}
               </th>
             ))}
@@ -37,9 +37,9 @@ export function Table<T>({
         </thead>
         <tbody className="divide-y divide-surface-border bg-white">
           {data.map((row) => (
-            <tr key={keyExtractor(row)} className="transition-colors hover:bg-surface-canvas">
+            <tr key={keyExtractor(row)} className="transition-colors hover:bg-surface-canvas/80">
               {columns.map((col) => (
-                <td key={col.key} className={cn('px-4 py-3 text-charcoal-700', col.className)}>
+                <td key={col.key} className={cn('px-4 py-3.5 text-charcoal-700', col.className)}>
                   {col.render(row)}
                 </td>
               ))}

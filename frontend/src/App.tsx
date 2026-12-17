@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { PublicOnlyRoute } from './components/auth/PublicOnlyRoute';
@@ -51,7 +52,8 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ToastProvider>
           <BrowserRouter>
@@ -138,7 +140,8 @@ export function App() {
           </BrowserRouter>
         </ToastProvider>
       </AuthProvider>
-    </QueryClientProvider>
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }
 

@@ -21,8 +21,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            'w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-charcoal-900 placeholder:text-charcoal-500',
-            'focus:border-forest-700 focus:outline-none focus:ring-2 focus:ring-forest-700/20',
+            'w-full rounded-lg border bg-surface-elevated px-3.5 py-2.5 text-sm text-charcoal-900 placeholder:text-charcoal-500 transition-colors',
+            'focus:border-forest-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-700/15',
             'disabled:bg-surface-muted disabled:text-charcoal-500',
             error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : 'border-surface-border',
             className,

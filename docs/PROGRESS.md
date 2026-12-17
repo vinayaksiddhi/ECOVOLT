@@ -2,7 +2,7 @@
 ## E-Cycle – Smart E-Waste Collection, Disposal and Management Platform
 
 **Last Updated:** 2026-12-17  
-**Active Phase:** Phase 5 – Admin Portal & Analytics (Milestone 5.2 Complete)
+**Active Phase:** Phase 5 – Admin Portal & Analytics (Milestone 5.3 Complete)
 
 ---
 
@@ -42,9 +42,10 @@
 - [x] **Phase 5 – Admin Portal & Analytics (In Progress):**
   - **M5.1:** Implemented `/api/v1/admin/*` endpoints (`GET /users`, `PATCH /users/:id/status`, `GET /partners`, `POST /recyclers`, `PATCH /partners/:id/verify`, `GET/POST/PATCH /categories`, `GET /requests`, `GET /disposal-records`, `GET /analytics`, `GET /system-status`) enforcing `ADMIN` RBAC, auth rollback on failed recycler provisioning, partner verification notifications, real PostgreSQL analytics aggregations, and automated tests (`backend/tests/admin.test.ts`).
   - **M5.2:** Added Admin DTO types (`frontend/src/types/admin.ts`), Admin API helpers (`frontend/src/lib/api.ts`), pure validation/CSV utilities (`adminUtils.ts`), `PortalShell` admin notification routing, and built `AdminDashboardPage` (`/admin`), `AdminUsersPage` (`/admin/users`), `AdminRecyclersPage` (`/admin/recyclers`), and `AdminVerificationPage` (`/admin/verification`).
+  - **M5.3:** Built `AdminCategoriesPage` (`/admin/categories`), `AdminRequestsPage` & `AdminRequestDetailsPage` (`/admin/requests`, `/admin/requests/:id`), `AdminDisposalRecordsPage` (`/admin/disposal-records` with safe CSV export), `AdminAnalyticsPage` (`/admin/analytics` using Recharts + real PostgreSQL metrics & methodology notice), and `AdminSystemSettingsPage` (`/admin/settings` reading `/health` & `/admin/system-status`).
 
 ## In Progress / Pending Tasks
-- [ ] **Phase 5 (M5.3–M5.4):** Category Management, Requests & Disposal Audits, Recharts Analytics, System Settings UI, Admin tests, and live Phase 5 verification.
+- [ ] **Phase 5 (M5.4):** Frontend Admin tests, live Phase 5 PostgreSQL & HTTP verification, and Phase 5 audit.
 - [ ] **Phase 6:** End-to-End Integration & Security Testing.
 - [ ] **Phase 7:** Production build, deployment guide & final verification.
 
@@ -107,4 +108,6 @@
 - **2026-12-17 (Phase 5 – M5.1):**
   - `backend`: `npm.cmd test` (`27/27` passing including `admin.test.ts`), `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` passed.
 - **2026-12-17 (Phase 5 – M5.2):**
+  - `frontend`: `npm.cmd test` (`20/20` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).
+- **2026-12-17 (Phase 5 – M5.3):**
   - `frontend`: `npm.cmd test` (`20/20` passing), `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build` passed (`0` errors, `0` warnings).

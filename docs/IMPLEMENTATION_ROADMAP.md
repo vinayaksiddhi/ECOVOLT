@@ -55,7 +55,7 @@
 - **Logical Milestones:**
   - **M5.1:** Backend Admin Management, Provisioning, Categories, Audit & Real Analytics APIs + RBAC Tests *(Completed 2026-12-17)*
   - **M5.2:** Frontend Admin API Client, Overview, User Management, Recycler Provisioning & Partner Verification UI *(Completed 2026-12-17)*
-  - **M5.3:** Frontend Category Management, Request & Disposal Record Audits, Recharts Analytics & System Settings UI
+  - **M5.3:** Frontend Category Management, Request & Disposal Record Audits, Recharts Analytics & System Settings UI *(Completed 2026-12-17)*
   - **M5.4:** Frontend Admin Tests, Live API/DB Verification & Phase 5 Audit
 - **Deliverables:** Full Admin portal enforcing server-side `ADMIN` authorization.
 - **Testing:** Non-admin access blocked (`403`), verification changes affect public directory & request eligibility immediately, analytics match DB queries.

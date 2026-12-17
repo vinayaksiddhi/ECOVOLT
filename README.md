@@ -75,6 +75,9 @@ The frontend runs on `http://localhost:5173` by default.
 - `npm.cmd run typecheck` — TypeScript strict typecheck
 - `npm.cmd run lint` — ESLint check
 - `npm.cmd run prisma:generate` — Generate Prisma Client
+- `npm.cmd run prisma:deploy` — Apply production migrations (`prisma migrate deploy`)
+- `npm.cmd run prisma:seed` — Seed initial categories and explicitly flagged `isDemo = true` partners
+- `npm.cmd test` — Run backend test suite (`29/29` passing)
 
 ### Frontend (`frontend/`)
 - `npm.cmd run dev` — Start Vite development server
@@ -82,6 +85,9 @@ The frontend runs on `http://localhost:5173` by default.
 - `npm.cmd run typecheck` — TypeScript strict typecheck
 - `npm.cmd run lint` — ESLint check
 - `npm.cmd run preview` — Preview production build locally
+- `npm.cmd test` — Run frontend test suite (`23/23` passing)
+
+*(Production SPA rewrites for Vercel and Netlify are included in [`frontend/vercel.json`](./frontend/vercel.json) and [`frontend/public/_redirects`](./frontend/public/_redirects).)*
 
 ---
 
@@ -95,3 +101,5 @@ See [`docs/`](./docs/):
 - [`docs/IMPLEMENTATION_ROADMAP.md`](./docs/IMPLEMENTATION_ROADMAP.md)
 - [`docs/DECISIONS.md`](./docs/DECISIONS.md)
 - [`docs/PROGRESS.md`](./docs/PROGRESS.md)
+- [`docs/DEPLOYMENT_GUIDE.md`](./docs/DEPLOYMENT_GUIDE.md)
+- [`docs/FINAL_VERIFICATION.md`](./docs/FINAL_VERIFICATION.md)

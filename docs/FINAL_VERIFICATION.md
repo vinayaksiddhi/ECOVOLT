@@ -1,0 +1,88 @@
+# ECOVOLT (E-Cycle) – Final Verification Report
+
+**Last Updated:** 2026-12-17  
+**Project:** E-Cycle – Smart E-Waste Collection, Disposal and Management Platform (BMSIT&M CSE Societal Mini-Project)
+
+This document records the exact verification status across automated checks, live PostgreSQL/API checks, security/quality audits, manual browser walkthrough requirements, and external deployment configuration.
+
+---
+
+## 1. Automated Verification (Passed After Code Changes)
+
+| Scope | Command / File | Verified Result |
+| :--- | :--- | :--- |
+| Backend Test Suite | `cd backend && npm.cmd test` | **29/29 tests passed** (0 failed, 0 skipped): Auth/RBAC (`4`), Categories (`2`), Partners (`2`), Uploads (`3`), Items (`1`), Lifecycle (`3`), Requests (`1`), Notifications (`2`), Recycler (`4`), Admin (`4`), Phase 6 Security & CORS/AppConfig (`3`) |
+| Backend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint`, `tsc --noEmit`, 0 errors) |
+| Backend Production Build | `npm.cmd run build` | **Passed** (`tsc -p tsconfig.json` compiles cleanly to `backend/dist/`) |
+| Frontend Test Suite | `cd frontend && npm.cmd test` | **23/23 tests passed** (0 failed, 0 skipped): API client, disposal/partners helpers, wizard schemas, request stats & timeline utils, notification helpers, profile/settings validation, recycler portal workflows, and admin schemas/CSV sanitization/API error handling |
+| Frontend Lint & Typecheck | `npm.cmd run lint` & `npm.cmd run typecheck` | **Passed** (`eslint .`, `tsc --noEmit -p tsconfig.app.json`, 0 errors) |
+| Frontend Production Build | `npm.cmd run build` | **Passed** (`tsc -b && vite build`; chunked bundles split via `manualChunks`, all chunks `< 410 kB`, 0 warnings) |
+| Prisma Schema Validation | `npx.cmd prisma validate` | **Passed** (`backend/prisma/schema.prisma` valid) |
+| Git Secrets & Config Audit | `git ls-files *env*` & static grep | Zero `.env` files committed; zero `SUPABASE_SERVICE_ROLE_KEY` or secret tokens in `frontend/src/`; global Git identity (`Aman Kumar bhagat`) unchanged |
+
+---
+
+## 2. Verified Against Live PostgreSQL & Compiled Backend Server
+
+All live checks were executed against the compiled `backend/dist/server.js` connected to the real **Supabase PostgreSQL** database and cleaned up afterward:
+
+- **Health & Public Endpoints:**
+  - `GET /health` → `200 OK` (`database: "connected"`, `supabaseConfigured: true`).
+  - `GET /api/v1/categories` → `200 OK` (`10` categories returned, including dedicated `batteries-power-banks`).
+  - `GET /api/v1/partners` → `200 OK` (verified partners eligible; pending/demo accurately labeled; suspended/rejected excluded).
+- **HTTP Security & Auth Guards:**
+  - Helmet `x-content-type-options: nosniff` and allowlisted CORS verified on HTTP probe.
+  - Unauthenticated requests rejected (`401`) across all Citizen (`/auth/me`, `/auth/profile`, `/items`, `/requests/my`, `/notifications`, `/uploads/item-image`), Recycler (all 8 `/recycler/*` routes), and Admin (all 12 `/admin/*` routes) endpoints.
+- **14-Step Cross-Portal PostgreSQL E2E Roundtrip (`verify_phase6_e2e.mjs`):**
+  - Verified foreign user `imagePath` blocked (`403 INVALID_IMAGE_PATH`).
+  - Verified unverified `PENDING` partner rejected on request creation (`422 PARTNER_NOT_VERIFIED`).
+  - Executed Admin `verifyAdminPartner` → verified immediate public directory eligibility (`isEligibleForCollection: true`).
+  - Executed Citizen battery item + `PICKUP` disposal request creation (`SUBMITTED`).
+  - Verified cross-citizen (`403`), cross-partner (`403`), and pre-acceptance citizen phone masking (`null` until `ACCEPTED`).
+  - Executed full Recycler lifecycle (`UNDER_REVIEW` → `ACCEPTED` → `PICKUP_SCHEDULED` → `COLLECTED` → `RECEIVED` → `PROCESSING` → `COMPLETED`), verifying `PickupSchedule` (`COMPLETED`), `DisposalRecord` (`outcomeStatus: SAFELY_DISPOSED`), `8` chronological `StatusHistory` rows, and `7` citizen `Notification` rows.
+  - Verified live Admin `listAdminRequests`, `listAdminDisposalRecords`, real `getAdminAnalytics` delta (`+1` request, `+1` completed handover), and `RECYCLER` deactivation cascading `Partner.isActive = false`.
+- **Known Local CLI Note:** Direct migration CLI (`npx.cmd prisma migrate status` targeting `db.*.supabase.co:5432`) returned `P1001` from the local IPv4 environment; runtime PostgreSQL pooler (`DATABASE_URL`) and the `20261216191550_init` schema worked cleanly across all live database tests.
+
+---
+
+## 3. Code Quality, Compliance & Platform Boundary Audit
+
+- **Routes & Navigation:** All Public, Citizen (`/dashboard/*`), Recycler (`/recycler/*`), and Admin (`/admin/*`) routes wired in [`App.tsx`](../frontend/src/App.tsx) with role-isolated `ProtectedRoute` guards and sidebar parity (`AdminLayout`, `RecyclerLayout`, `CitizenLayout`). No placeholder routes remain inside any role layout.
+- **State Handling:** Every data-fetching page includes loading skeletons, empty states, error banners with Retry actions, and double-submit protection.
+- **Honest Data & Compliance:** Zero fabricated CO₂ or trees-saved numbers; Recharts analytics display live PostgreSQL counts only; explicit platform coordination boundary notice appears in Landing, Footer, About, and Admin Analytics (`methodologyNote`).
+- **Lifecycle Integrity:** Requests always begin at `SUBMITTED` and can only transition via `requestLifecycle.ts`; items never appear recycled on submission.
+
+---
+
+## 4. Manual Browser Walkthrough Checklist (Pending Confirmed Browser Sessions)
+
+*Reason not yet executed automatically:* Automated browser DevTools could not connect to Chrome locally (`DevToolsActivePort` missing), and Supabase email confirmation (`Confirm email`) remains intentionally enabled.
+
+Run the following walkthrough in a browser once `CITIZEN`, `RECYCLER`, and `ADMIN` accounts are signed in cleanly:
+
+1. **Public & Auth Flow (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`):**
+   - [ ] Verify `/health` live status indicator on Landing page.
+   - [ ] Verify **Batteries & Power Banks** separate safe-handling notice on `/disposal-guide`.
+   - [ ] Verify Leaflet OpenStreetMap renders partners on `/recyclers` with distinct `Verified Partner` vs `Demo Partner` badges.
+   - [ ] Register a citizen on `/register`, confirm email via inbox link, and sign in via `/login` → confirm redirect to `/dashboard`.
+2. **Citizen Flow (`/dashboard/*`):**
+   - [ ] Update profile on `/dashboard/profile` and verify persistence across browser refresh (`F5`).
+   - [ ] Complete all 5 steps of `/dashboard/raise-request` including JPG/PNG upload and Leaflet click-to-pin, and confirm `ECY-...` reference appears.
+   - [ ] Verify request appears on `/dashboard` and `/dashboard/requests`, open `/dashboard/requests/:id`, and test early cancellation (`Submit` new item -> `Cancel`).
+3. **Admin Provisioning & Verification (`/admin/*`):**
+   - [ ] Sign in as `ADMIN` (see Section 4 of `DEPLOYMENT_GUIDE.md` for initial setup).
+   - [ ] Provision a new `RECYCLER` account via `/admin/recyclers`, verify pending/verified toggle in `/admin/verification`, and inspect real DB charts on `/admin/analytics` and CSV export on `/admin/disposal-records`.
+4. **Recycler Operations (`/recycler/*`):**
+   - [ ] Sign in as the provisioned `RECYCLER`, accept a Citizen request in `/recycler/incoming`, schedule pickup in `/recycler/accepted` / `/recycler/schedule`, confirm handover & disposal log in `/recycler/collection` / `/recycler/processing`, and confirm Citizen sees the `StatusHistory` timeline + unread notification badge update.
+5. **Responsive Viewport Check (`360px`, `390px`, `768px`, `1024px`, `1440px`):**
+   - [ ] Open Chrome DevTools Device Toolbar (`Ctrl+Shift+M`) at `360x800` and `768x1024` across each portal and confirm zero horizontal overflow, legible headers, and scrollable modals.
+
+---
+
+## 5. Pending External Actions for Cloud Deployment
+
+1. Set **Site URL** and production **Redirect URLs** in Supabase Authentication settings.
+2. Confirm private `ewaste-images` bucket in Supabase Storage.
+3. Deploy `backend/` to Render / Railway / Fly.io with production env vars (`FRONTEND_URL` set to deployed frontend origin, `DIRECT_URL` using session pooler if needed for IPv4 migration runners) and run `npm run prisma:deploy` + `npm run prisma:seed`.
+4. Deploy `frontend/` to Vercel / Netlify with `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
+5. Provision the initial `ADMIN` record using the SQL runbook in `docs/DEPLOYMENT_GUIDE.md`.

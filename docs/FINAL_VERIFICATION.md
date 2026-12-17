@@ -1,7 +1,7 @@
 # ECOVOLT (E-Cycle) – Final Verification Report
 
 **Last Updated:** 2026-12-17  
-**Project:** E-Cycle – Smart E-Waste Collection, Disposal and Management Platform (BMSIT&M CSE Societal Mini-Project)
+**Project:** ECOVOLT – Smart E-Waste Collection, Disposal and Management Platform
 
 This document records the exact verification status across automated checks, live PostgreSQL/API checks, security/quality audits, manual browser walkthrough requirements, and external deployment configuration.
 
@@ -62,14 +62,14 @@ All live checks were executed against the compiled `backend/dist/server.js` conn
 
 Executed via desktop Google Chrome (`Chrome` across `360px`, `390px`, `768px`, `1024px`, and `1440px`) against the running Vite dev server (`http://localhost:5173`) and Express backend (`http://localhost:4000` connected to Supabase PostgreSQL):
 
-- **Routes & Health:** `GET /health` returned `200 OK` (`database: "connected"`, `supabaseConfigured: true`); all 8 public/auth routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`) rendered with zero React page exceptions, zero console errors, and zero unexpected HTTP 4xx/5xx responses (fixed initial `/favicon.ico` 404 by adding `frontend/public/favicon.svg`, and removed leftover `PortalOverviewPage` Phase-3 fallback on `/dashboard/*` in `frontend/src/App.tsx`).
+- **Routes & Health:** `GET /health` returned `200 OK` (`database: "connected"`, `supabaseConfigured: true`); all 8 redesigned public/auth routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`) rendered with `ECOVOLT | Precision E-Waste Recovery & Authorised Recycling` title, zero academic/college strings, zero React page exceptions, zero console errors, and zero unexpected HTTP 4xx/5xx responses. Studio visual assets (`/images/hero-recovery.jpg`, `/images/battery-pathway.jpg`, `/images/facility-hub.jpg`) verified loaded cleanly (`naturalWidth >= 1152`).
 - **Live DB UI & Interactions Verified:**
-  - `/` (`360px` mobile drawer toggle verified open & close cleanly).
-  - `/disposal-guide` (PostgreSQL categories loaded, **Batteries & Power Banks** separate pathway rendered, `Battery Pathway Only` filter toggle, `View Full Guide` detail dialog, and nonexistent-query `"No matching disposal guides"` EmptyState + `Clear Filters` recovery verified).
+  - `/` (Hero live PostgreSQL stats & `Online • PostgreSQL Linked`, interactive 5-step lifecycle explorer switching cleanly across checkpoints, studio imagery, and `360px` mobile drawer toggle).
+  - `/disposal-guide` (PostgreSQL categories loaded, **Batteries & Power Banks** visual containment banner & separate pathway rendered, `Battery Pathway Only` filter toggle, `View Full Guide` detail dialog, and nonexistent-query `"No matching disposal guides"` EmptyState + `Clear Filters` recovery verified).
   - `/recyclers` (PostgreSQL partners rendered with distinct `Verified Partner` / `Demo Partner` badges, OpenStreetMap + Leaflet markers rendered with `9` tiles loaded, `List` / `Map` / `Split` switching verified, and `View Details` modal verified).
-  - `/login`, `/register`, and `/forgot-password` (empty-submit Zod client validation verified on all 3 forms; live `/login` submit with nonexistent credentials surfaced real Supabase `400` error `"Invalid login credentials"`).
+  - `/login`, `/register`, and `/forgot-password` (split brand composition, empty-submit Zod client validation verified on all 3 forms; live `/login` submit with nonexistent credentials surfaced real Supabase `400` error `"Invalid login credentials"`).
   - **23 Protected Portal & Sub-Routes Isolated:** Unauthenticated visits to `/dashboard`, `/dashboard/raise-request`, `/dashboard/requests`, `/dashboard/notifications`, `/dashboard/profile`, `/dashboard/settings`, `/dashboard/unknown-route`, `/recycler`, `/recycler/incoming`, `/recycler/accepted`, `/recycler/schedule`, `/recycler/collection`, `/recycler/processing`, `/recycler/profile`, `/admin`, `/admin/users`, `/admin/recyclers`, `/admin/verification`, `/admin/categories`, `/admin/requests`, `/admin/disposal-records`, `/admin/analytics`, and `/admin/settings` all redirected cleanly to `/login`.
-- **Responsive Viewports Verified (`overflowX: false` across all `40/40` checks):** `360px`, `390px`, `768px`, `1024px`, and `1440px` across all `8` routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`).
+- **Responsive Viewports Verified (`overflowX: false` across all `40/40` checks, including strict `360px` and `390px` parity):** `360px`, `390px`, `768px`, `1024px`, and `1440px` across all `8` routes (`/`, `/about`, `/how-it-works`, `/disposal-guide`, `/recyclers`, `/login`, `/register`, `/forgot-password`).
 
 ### Blocked / Pending Authenticated Browser Walkthrough (Requires Confirmed Supabase Sessions)
 

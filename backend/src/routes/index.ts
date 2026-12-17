@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { adminRouter } from '../modules/admin/admin.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { categoriesRouter } from '../modules/categories/categories.routes';
 import { itemsRouter } from '../modules/items/items.routes';
@@ -15,10 +16,11 @@ apiV1Router.get('/', (_req, res) => {
     name: 'E-Cycle API',
     version: 'v1',
     status: 'operational',
-    phase: 'Phase 4 - Recycler Portal',
+    phase: 'Phase 5 - Admin Portal & Analytics',
   });
 });
 
+apiV1Router.use('/admin', adminRouter);
 apiV1Router.use('/auth', authRouter);
 apiV1Router.use('/categories', categoriesRouter);
 apiV1Router.use('/items', itemsRouter);
